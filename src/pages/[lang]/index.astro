@@ -10,20 +10,24 @@ import HomeHero from '../../components/HomeHero.astro';
 import Highlights from '../../components/Highlights.astro';
 import VideoPlayer from '../../components/VideoPlayer.astro';
 import WaFunnel from '../../components/WaFunnel.astro';
-import { locales, href, useT, type Locale } from '../../i18n/ui';
-import { animals } from '../../data/animals';
+import { href, isLocale, useT, type Locale } from '../../i18n/ui';
 import { site, breeds, aiResults, aiTotal, awards2026, partners } from '../../data/site';
 import { videos } from '../../data/videos';
 import { upcoming } from '../../data/events';
+import { getContent } from '../../lib/content';
 import FreshEvents from '../../components/FreshEvents.astro';
+import AlertSignup from '../../components/AlertSignup.astro';
 import { photo } from '../../lib/media';
 
-export const getStaticPaths = () => locales.map((lang) => ({ params: { lang } }));
+// Rendered on request (and cached, see astro.config.mjs) so animals and auctions come fresh from the content sheet.
+export const prerender = false;
+if (!isLocale(Astro.params.lang)) return new Response(null, { status: 404 });
 const lang = Astro.params.lang as Locale;
+const content = await getContent();
 const t = useT(lang);
 const fmt = (n: number) => n.toLocaleString(lang, { maximumFractionDigits: 2 });
-const featured = animals.filter((a) => a.featured);
-const next = upcoming();
+const featured = content.animals.filter((a) => a.featured);
+const next = upcoming(new Date(), content.events);
 const day = (iso: string) => new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'long', timeZone: 'America/La_Paz' });
 const explains = videos.find((v) => v.series === 'explains')!;
 const expocruz = videos.find((v) => v.id === 'expocruz-sindi-reel')!;
@@ -183,6 +187,8 @@ const stats = [
       </div>
     </div>
   </section>
+
+  <AlertSignup lang={lang} />
 
   <!-- Partners -->
   <section class="container-x py-16 lg:py-20">

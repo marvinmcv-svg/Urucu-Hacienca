@@ -4,19 +4,25 @@ import PageHero from '../../../components/PageHero.astro';
 import SectionHead from '../../../components/SectionHead.astro';
 import WaButton from '../../../components/WaButton.astro';
 import Icon from '../../../components/Icon.astro';
-import { locales, href, useT, type Locale } from '../../../i18n/ui';
+import { href, isLocale, useT, type Locale } from '../../../i18n/ui';
+import { getContent } from '../../../lib/content';
 import { upcoming, past, later } from '../../../data/events';
 import FreshEvents from '../../../components/FreshEvents.astro';
+import AlertSignup from '../../../components/AlertSignup.astro';
 import { site } from '../../../data/site';
 import { posterSrc, videoSrc } from '../../../lib/media';
 
-export const getStaticPaths = () => locales.map((lang) => ({ params: { lang } }));
+// Rendered on request (and cached, see astro.config.mjs) so animals and auctions come fresh from the content sheet.
+export const prerender = false;
+if (!isLocale(Astro.params.lang)) return new Response(null, { status: 404 });
 const lang = Astro.params.lang as Locale;
+const { events } = await getContent();
+const now = new Date();
 const t = useT(lang);
-const next = upcoming();
-const recent = past();
+const next = upcoming(now, events);
+const recent = past(now, events);
 // Still to come at build time: listed hidden under "past" so they appear there once over (see FreshEvents).
-const pending = later();
+const pending = later(now, events);
 const notifyLot = lang === 'en' ? 'your next auction' : lang === 'pt' ? 'o próximo leilão' : 'el próximo remate';
 const date = (iso: string) => new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/La_Paz' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', timeZone: 'America/La_Paz' });
@@ -56,6 +62,8 @@ const eventLd = [...next, ...recent.filter((e) => e.kind === 'auction')].filter(
       </div>
     </div>
   </section>
+
+  <div class="mt-16 lg:mt-24"><AlertSignup lang={lang} /></div>
 
   <section class="container-x py-24 lg:py-36">
     <SectionHead title={t('auctions.past')} size="md" />

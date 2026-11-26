@@ -1,25 +1,30 @@
 ---
 // One auction: when and where, a live countdown, calendar and stream links, and the catalogue of lots.
 // Each lot has its own WhatsApp button, so the team knows exactly which animal a buyer is asking about.
-import { Image } from 'astro:assets';
 import Base from '../../../layouts/Base.astro';
 import WaButton from '../../../components/WaButton.astro';
 import VideoPlayer from '../../../components/VideoPlayer.astro';
 import Icon from '../../../components/Icon.astro';
-import { locales, href, useT, type Locale } from '../../../i18n/ui';
-import { auctions, endOf, type Event } from '../../../data/events';
+import Photo from '../../../components/Photo.astro';
+import AlertSignup from '../../../components/AlertSignup.astro';
+import { href, isLocale, useT, type Locale } from '../../../i18n/ui';
+import { endOf } from '../../../data/events';
+import { getContent } from '../../../lib/content';
 import { breeds } from '../../../data/site';
 import { lotView, googleCalendar } from '../../../lib/auction';
-import { photo, posterSrc } from '../../../lib/media';
+import { photo, posterSrc, isUrl, hasPhoto } from '../../../lib/media';
 
-export const getStaticPaths = () => locales.flatMap((lang) => auctions.map((e) => ({ params: { lang, slug: e.slug }, props: { e } })));
+// Rendered on request (and cached, see astro.config.mjs) so animals and auctions come fresh from the content sheet.
+export const prerender = false;
+const { animals, events } = await getContent();
+const e = events.find((x) => x.kind === 'auction' && x.slug === Astro.params.slug);
+if (!isLocale(Astro.params.lang) || !e) return new Response(null, { status: 404 });
 const lang = Astro.params.lang as Locale;
-const { e } = Astro.props as { e: Event };
 const t = useT(lang);
 const tz = 'America/La_Paz';
 const date = new Date(e.date).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: tz });
 const time = new Date(e.date).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', timeZone: tz });
-const lots = (e.lots ?? []).map(lotView).sort((a, b) => (a.lot ?? 1e9) - (b.lot ?? 1e9));
+const lots = (e.lots ?? []).map((l) => lotView(l, animals)).sort((a, b) => (a.lot ?? 1e9) - (b.lot ?? 1e9));
 const breedName = (id?: string) => breeds.find((b) => b.id === id)?.name[lang];
 const lotBreeds = [...new Set(lots.map((l) => l.breed).filter(Boolean))] as string[];
 const born = (d?: string) => d && new Date(`${d}T12:00:00`).toLocaleDateString(lang, { month: 'short', year: 'numeric' });
@@ -40,9 +45,11 @@ const eventLd = {
   organizer: { '@type': 'Organization', name: 'Haciendas Urucú', url: new URL(`/${lang}/`, Astro.site).href },
   ...(lots.length ? { description: lots.map((l) => [lotLabel(l.lot), l.name].filter(Boolean).join(' ')).join(', ') } : {}),
 };
-const leadPhoto = lots.find((l) => l.photo)?.photo;
+// Share picture: the first lot photo, else the auction's or a lot's video cover.
+const leadPhoto = lots.find((l) => hasPhoto(l.photo))?.photo;
+const leadVideo = e.video ?? lots.find((l) => l.video)?.video;
 ---
-<Base lang={lang} title={e.name} description={`${date} · ${e.venue}${lots.length ? ` · ${lots.length} ${t('auctions.lots').toLowerCase()}` : ''}`} image={leadPhoto ? photo(leadPhoto) : undefined} jsonLd={[eventLd]}>
+<Base lang={lang} title={e.name} description={`${date} · ${e.venue}${lots.length ? ` · ${lots.length} ${t('auctions.lots').toLowerCase()}` : ''}`} image={leadPhoto ? (isUrl(leadPhoto) ? leadPhoto : photo(leadPhoto)) : leadVideo ? posterSrc(leadVideo) : undefined} jsonLd={[eventLd]}>
   <section class="on-ink bg-ink text-paper">
     <div class="container-x grid gap-12 pb-16 pt-8 lg:grid-cols-[1.3fr_1fr] lg:gap-20 lg:pb-24 lg:pt-12">
       <div>
@@ -106,8 +113,8 @@ const leadPhoto = lots.find((l) => l.photo)?.photo;
           return (
             <li data-breed={l.breed ?? ''} class="lot flex flex-col">
               <div class="relative aspect-[4/3] overflow-hidden rounded-[2px] bg-paper-deep sm:aspect-[4/5]">
-                {l.photo
-                  ? <Image src={photo(l.photo)} alt={l.name} widths={[400, 640, 900]} sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" class="size-full object-cover" />
+                {l.photo && hasPhoto(l.photo)
+                  ? <Photo src={l.photo} alt={l.name} widths={[400, 640, 900]} sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" class="size-full object-cover" />
                   : l.video && <img src={posterSrc(l.video)} alt={l.name} loading="lazy" decoding="async" class="size-full object-cover" />}
                 {l.lot && <span class="label num absolute left-3 top-3 rounded-[2px] bg-ink px-2.5 py-1 text-paper">{lotLabel(l.lot)}</span>}
                 {l.award && <p class="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-[linear-gradient(to_top,rgb(20_28_23/0.85),transparent)] px-4 pb-3.5 pt-10 text-[0.8125rem] font-semibold text-gold"><Icon name="award" class="size-4" />{l.award[lang]}</p>}
@@ -126,6 +133,7 @@ const leadPhoto = lots.find((l) => l.photo)?.photo;
       </ol>
     )}
   </section>
+  <AlertSignup lang={lang} />
 </Base>
 
 <style>

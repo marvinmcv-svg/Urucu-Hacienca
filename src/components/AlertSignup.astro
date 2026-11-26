@@ -1,0 +1,107 @@
+---
+// "Avísenme": buyers leave their WhatsApp to get each auction catalogue first.
+// Saved to the ranch's private Google Sheet via /api/alerts. If that fails, the form offers the same details on WhatsApp.
+import { breeds } from '../data/site';
+import { useT, type Locale } from '../i18n/ui';
+import { waLink } from '../lib/wa';
+import Icon from './Icon.astro';
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const t = useT(lang);
+const interests = ['bulls', 'females', 'semen', 'all'] as const;
+const field = 'mt-2 block w-full min-h-12 rounded-[3px] border border-paper/25 bg-paper/[0.06] px-4 py-3 text-base text-paper outline-none transition-colors placeholder:text-paper/40 hover:border-paper/45 focus:border-ember';
+const strings = {
+  sending: t('alerts.sending'), submit: t('alerts.submit'), ok: t('alerts.ok'),
+  name: t('alerts.err_name'), phone: t('alerts.err_phone'), offline: t('alerts.err_offline'),
+  labels: { name: t('alerts.name'), phone: t('alerts.phone'), breeds: t('alerts.breeds'), interest: t('alerts.interest') },
+  interest: Object.fromEntries(interests.map((i) => [i, t(`alerts.i.${i}`)])),
+  breed: Object.fromEntries(breeds.map((b) => [b.id, b.name[lang]])),
+  wa: waLink('lot', lang, { lot: lang === 'en' ? 'the next auction catalogue' : lang === 'pt' ? 'o catálogo do próximo leilão' : 'el catálogo del próximo remate' }),
+};
+---
+<section id="avisenme" class="on-ink scroll-mt-20 bg-ink-2 text-paper" aria-labelledby="alerts-title">
+  <div class="container-x grid gap-10 py-20 lg:grid-cols-[1fr_1.15fr] lg:gap-20 lg:py-24">
+    <div>
+      <p class="label text-ember">{t('alerts.eyebrow')}</p>
+      <h2 id="alerts-title" class="mt-4 text-4xl leading-[1.02] sm:text-5xl">{t('alerts.title')}</h2>
+      <p class="mt-5 max-w-md text-lg leading-relaxed text-paper/75">{t('alerts.lead')}</p>
+    </div>
+    <form class="alerts-form grid gap-5 sm:grid-cols-2" novalidate data-lang={lang} data-strings={JSON.stringify(strings)}>
+      <label class="text-sm font-semibold">{t('alerts.name')}<input name="name" required autocomplete="name" maxlength="80" class={field} /></label>
+      <label class="text-sm font-semibold">{t('alerts.phone')}<input name="phone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder={t('alerts.phone_hint')} class:list={[field, 'num']} /></label>
+      <fieldset class="sm:col-span-2">
+        <legend class="text-sm font-semibold">{t('alerts.breeds')}</legend>
+        <div class="mt-2 flex flex-wrap gap-2">
+          {breeds.map((b) => <label class="ac-chip"><input type="checkbox" name="breeds" value={b.id} class="sr-only" />{b.name[lang]}</label>)}
+        </div>
+      </fieldset>
+      <fieldset class="sm:col-span-2">
+        <legend class="text-sm font-semibold">{t('alerts.interest')}</legend>
+        <div class="mt-2 flex flex-wrap gap-2">
+          {interests.map((i) => <label class="ac-chip"><input type="radio" name="interest" value={i} checked={i === 'all'} class="sr-only" />{t(`alerts.i.${i}`)}</label>)}
+        </div>
+      </fieldset>
+      <!-- left empty by people; bots fill it -->
+      <label class="hidden" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+      <div class="sm:col-span-2">
+        <button type="submit" class="inline-flex min-h-13 w-full items-center justify-center gap-2.5 rounded-[3px] bg-ember px-7 text-[0.9375rem] font-semibold text-ink transition-colors hover:bg-paper disabled:cursor-wait disabled:opacity-60 sm:w-auto">{t('alerts.submit')}</button>
+        <p class="alerts-msg mt-4 text-[0.9375rem] leading-relaxed" role="status" aria-live="polite"></p>
+        <a class="alerts-wa mt-3 hidden min-h-12 items-center gap-2.5 rounded-[3px] bg-wa-dark px-5 text-sm font-semibold text-white hover:bg-[#0b6334]" target="_blank" rel="noopener" data-wa-intent="lot"><Icon name="whatsapp" class="size-4" />WhatsApp</a>
+        <p class="mt-4 text-xs leading-snug text-paper/55">{t('alerts.privacy')}</p>
+      </div>
+    </form>
+  </div>
+</section>
+
+<style>
+  .ac-chip { cursor: pointer; display: inline-flex; align-items: center; min-height: 2.75rem; padding: .5rem 1.05rem; border-radius: 999px; border: 1px solid rgb(242 236 225 / .25); font-size: .9375rem; transition: background .2s, color .2s, border-color .2s; }
+  .ac-chip:hover { border-color: rgb(242 236 225 / .6); }
+  .ac-chip:has(input:checked) { background: var(--color-paper); color: var(--color-ink); border-color: var(--color-paper); font-weight: 600; }
+  .ac-chip:has(input:focus-visible) { outline: 2px solid var(--color-ember); outline-offset: 2px; }
+</style>
+
+<script>
+  type S = { sending: string; submit: string; ok: string; name: string; phone: string; offline: string; wa: string;
+    labels: Record<string, string>; interest: Record<string, string>; breed: Record<string, string> };
+  document.querySelectorAll<HTMLFormElement>('.alerts-form').forEach((form) => {
+    const S = JSON.parse(form.dataset.strings!) as S;
+    const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const msg = form.querySelector<HTMLElement>('.alerts-msg')!;
+    const wa = form.querySelector<HTMLAnchorElement>('.alerts-wa')!;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const d = new FormData(form);
+      const body = {
+        name: String(d.get('name') ?? ''), phone: String(d.get('phone') ?? ''), breeds: d.getAll('breeds').map(String),
+        interest: String(d.get('interest') ?? 'all'), website: String(d.get('website') ?? ''), lang: form.dataset.lang, page: location.pathname,
+      };
+      btn.disabled = true; btn.textContent = S.sending; msg.textContent = ''; wa.classList.add('hidden'); wa.classList.remove('inline-flex');
+      let error = 'offline';
+      try {
+        const res = await fetch('/api/alerts/', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        const j = await res.json().catch(() => ({}));
+        error = res.ok && j.ok ? '' : j.error ?? 'offline';
+      } catch { /* offline */ }
+      btn.disabled = false; btn.textContent = S.submit;
+      if (!error) {
+        msg.textContent = S.ok; form.reset();
+        import('@vercel/analytics').then(({ track }) => track('alert_signup', { interest: body.interest })).catch(() => {});
+        return;
+      }
+      if (error === 'name' || error === 'phone') {
+        msg.textContent = S[error];
+        form.querySelector<HTMLInputElement>(`[name="${error}"]`)?.focus();
+        return;
+      }
+      // Saving failed: hand the same details over on WhatsApp so the lead is not lost.
+      const extra = [
+        `${S.labels.name}: ${body.name}`, `${S.labels.phone}: ${body.phone}`,
+        body.breeds.length ? `${S.labels.breeds}: ${body.breeds.map((b) => S.breed[b] ?? b).join(', ')}` : '',
+        `${S.labels.interest}: ${S.interest[body.interest] ?? body.interest}`,
+      ].filter(Boolean).join('\n');
+      msg.textContent = S.offline;
+      wa.href = `${S.wa}${encodeURIComponent(`\n\n${extra}`)}`;
+      wa.classList.remove('hidden'); wa.classList.add('inline-flex');
+    });
+  });
+</script>

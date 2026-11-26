@@ -5,13 +5,16 @@ import AnimalCard from '../../../components/AnimalCard.astro';
 import SectionHead from '../../../components/SectionHead.astro';
 import Icon from '../../../components/Icon.astro';
 import { Image } from 'astro:assets';
-import { locales, useT, type Locale } from '../../../i18n/ui';
-import { animals } from '../../../data/animals';
+import { isLocale, useT, type Locale } from '../../../i18n/ui';
+import { getContent } from '../../../lib/content';
 import { breeds, awards2026 } from '../../../data/site';
 import { photo } from '../../../lib/media';
 
-export const getStaticPaths = () => locales.map((lang) => ({ params: { lang } }));
+// Rendered on request (and cached, see astro.config.mjs) so animals and auctions come fresh from the content sheet.
+export const prerender = false;
+if (!isLocale(Astro.params.lang)) return new Response(null, { status: 404 });
 const lang = Astro.params.lang as Locale;
+const { animals } = await getContent();
 const t = useT(lang);
 const present = breeds.filter((b) => animals.some((a) => a.breed === b.id));
 const count = (id?: string) => animals.filter((a) => !id || a.breed === id).length;

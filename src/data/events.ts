@@ -33,7 +33,8 @@ export type Event = {
   credit?: string;
 };
 
-// Source: @haciendasurucu captions. Pages are built ahead of time; FreshEvents.astro re-checks the dates in the visitor's browser.
+// Fallback data: the live site reads events from the content Google Sheet (src/lib/content.ts) when CONTENT_SHEET_ID is set.
+// Source: @haciendasurucu captions. Pages are cached; FreshEvents.astro re-checks the dates in the visitor's browser.
 export const events: Event[] = [
   {
     slug: 'evolucion-genetica-sindi-2026', name: '4.º Remate Evolución Genética Sindi', kind: 'auction', date: '2026-11-07T12:00:00-04:00',
@@ -70,14 +71,12 @@ export const events: Event[] = [
 /** An event stays "upcoming" until this long after it starts, so it isn't dropped while it is still on. */
 export const GRACE_MS = 12 * 60 * 60 * 1000;
 const t = (e: Event) => new Date(e.date).getTime();
-export const auctions = events.filter((e) => e.kind === 'auction');
-export const eventBySlug = (slug: string) => events.find((e) => e.slug === slug);
 /** When an event ends, for calendars and the "live" state. */
 export const endOf = (e: Event) => new Date(t(e) + (e.hours ?? 4) * 3_600_000);
 /** Auctions still to come, soonest first. */
-export const upcoming = (now = new Date()) =>
-  events.filter((e) => e.kind === 'auction' && t(e) + GRACE_MS >= now.getTime()).sort((a, b) => t(a) - t(b));
+export const upcoming = (now = new Date(), list: Event[] = events) =>
+  list.filter((e) => e.kind === 'auction' && t(e) + GRACE_MS >= now.getTime()).sort((a, b) => t(a) - t(b));
 /** Events that are over, most recent first. */
-export const past = (now = new Date()) => events.filter((e) => t(e) + GRACE_MS < now.getTime()).sort((a, b) => t(b) - t(a));
+export const past = (now = new Date(), list: Event[] = events) => list.filter((e) => t(e) + GRACE_MS < now.getTime()).sort((a, b) => t(b) - t(a));
 /** Events still to come at build time, most recent first: rendered hidden so the visitor's browser can move them into "past" later. */
-export const later = (now = new Date()) => events.filter((e) => t(e) + GRACE_MS >= now.getTime()).sort((a, b) => t(b) - t(a));
+export const later = (now = new Date(), list: Event[] = events) => list.filter((e) => t(e) + GRACE_MS >= now.getTime()).sort((a, b) => t(b) - t(a));

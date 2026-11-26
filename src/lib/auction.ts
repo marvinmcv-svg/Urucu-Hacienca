@@ -1,6 +1,6 @@
 // Helpers for the auction catalogue pages.
-import { animalBySlug, type Breed } from '../data/animals';
-import { endOf, events, type Event, type Lot } from '../data/events';
+import type { Animal, Breed } from '../data/animals';
+import { endOf, type Event, type Lot } from '../data/events';
 import type { L } from '../i18n/ui';
 
 export type LotView = {
@@ -20,8 +20,8 @@ export type LotView = {
 };
 
 /** A lot with the gaps filled from its animal's record (the lot's own fields win). */
-export function lotView(l: Lot): LotView {
-  const a = l.slug ? animalBySlug(l.slug) : undefined;
+export function lotView(l: Lot, animals: Animal[]): LotView {
+  const a = l.slug ? animals.find((x) => x.slug === l.slug) : undefined;
   return {
     lot: l.lot, name: l.animal, slug: a?.slug,
     breed: l.breed ?? a?.breed, sex: l.sex ?? a?.sex, born: l.born ?? a?.born, rgn: a?.rgn,
@@ -31,7 +31,7 @@ export function lotView(l: Lot): LotView {
 }
 
 /** Auctions where this animal was or will be offered, with its lot number. */
-export const lotsOf = (slug: string) =>
+export const lotsOf = (slug: string, events: Event[]) =>
   events.filter((e) => e.kind === 'auction').flatMap((e) => (e.lots ?? []).filter((l) => l.slug === slug).map((l) => ({ event: e, lot: l.lot })));
 
 const utc = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');

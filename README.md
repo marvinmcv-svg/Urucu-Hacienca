@@ -19,8 +19,8 @@ Marvin needs `ANTHROPIC_API_KEY` in your environment. See `.env.example`. Withou
 | What | File |
 |---|---|
 | UI text in all 3 languages | `src/i18n/ui.ts` |
-| Animals (plantel) | `src/data/animals.ts` |
-| Auctions & shows (catalogue pages, lots) | `src/data/events.ts` |
+| Animals (plantel) | Google Sheet, fallback `src/data/animals.ts` |
+| Auctions & shows (catalogue pages, lots) | Google Sheet, fallback `src/data/events.ts` |
 | Breeds, AI results, awards, contact info | `src/data/site.ts` |
 | Videos & gallery photos | `src/data/videos.ts` |
 | WhatsApp number & prefilled messages | `src/lib/wa.ts` |
@@ -29,7 +29,23 @@ Marvin needs `ANTHROPIC_API_KEY` in your environment. See `.env.example`. Withou
 
 Edit a data file, and the pages **and Marvin's knowledge** update together on the next deploy.
 
+## Updating animals and auctions (Google Sheet)
+The live site reads animals, auctions and lots from the Google Sheet **"Haciendas Urucú · Contenido del sitio web"** (tabs *Animales*, *Remates*, *Lotes*; instructions for the team are in its first tab).
+- Set `CONTENT_SHEET_ID` in Vercel to the sheet's ID, and share the sheet as *Anyone with the link: Viewer* (it holds only public content).
+- Pages that show animals and auctions are rendered on request and cached for 10 minutes, and the sheet is re-read every 5, so edits appear within about 15 minutes without a deploy.
+- If the variable is missing or the sheet can't be read, the site uses `src/data/animals.ts` and `src/data/events.ts`. Keep those roughly in step as a backup.
+- Photos in the sheet can be a Google Drive link (shared with anyone with the link) or the name of a photo in `src/assets/photos`.
+
+## "Avísenme" auction alerts
+Buyers leave their name, WhatsApp and breeds of interest on the home page, the Remates list and every auction page. Sign-ups go to the **private** sheet "Haciendas Urucú · Avísenme (privado)":
+1. Open that sheet → Extensions → Apps Script, paste `scripts/avisenme.gs`, save.
+2. Deploy → New deployment → Web app → Execute as *Me* → Who has access *Anyone* → Deploy, and allow the permissions.
+3. Put the Web app URL in Vercel as `ALERTS_WEBHOOK_URL` and redeploy.
+
+Until then the form hands the buyer's details over on WhatsApp, so no sign-up is lost.
+
 ## Adding an auction (remate)
+With the Google Sheet connected, add a row in *Remates* and its lots in *Lotes*. Without it, edit the data file:
 Each auction gets its own catalogue page at `/es/remates/<slug>/` (also `/en/` and `/pt/`), with a countdown, "add to calendar" links, a WhatsApp button per lot and a share button.
 1. In `src/data/events.ts`, add an entry at the top of `events`:
    ```ts

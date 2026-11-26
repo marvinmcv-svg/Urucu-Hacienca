@@ -1,0 +1,11 @@
+---
+// A photo from the site's own library (optimised responsive image) or from a link in the content sheet.
+import { Image } from 'astro:assets';
+import { photo, isUrl, remoteImg } from '../lib/media';
+interface Props { src: string; alt: string; widths?: number[]; sizes?: string; class?: string; loading?: 'eager' | 'lazy'; fetchpriority?: 'high' | 'low' | 'auto' }
+const { src, alt, widths = [400, 640, 900], sizes = '100vw', class: cls, loading = 'lazy', fetchpriority } = Astro.props;
+const max = Math.max(...widths);
+---
+{isUrl(src)
+  ? <img src={remoteImg(src, max)} alt={alt} loading={loading} fetchpriority={fetchpriority} decoding="async" referrerpolicy="no-referrer" class={cls} />
+  : <Image src={photo(src)} alt={alt} widths={widths} sizes={sizes} loading={loading} fetchpriority={fetchpriority} class={cls} />}

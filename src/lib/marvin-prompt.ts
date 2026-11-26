@@ -1,23 +1,33 @@
 // Builds Marvin's system prompt from the same data the site renders, so the bot never drifts from the pages.
-import { animals } from '../data/animals';
-import { events, upcoming } from '../data/events';
+import type { Animal } from '../data/animals';
+import { upcoming, type Event } from '../data/events';
+import type { Content } from './content';
 import { breeds, aiResults, aiTotal, awards2026, partners, site } from '../data/site';
 import { WA_NUMBER } from './wa';
 
-const animalLines = animals.map((a) =>
+const animalLines = (animals: Animal[]) => animals.map((a) =>
   [`- ${a.name}${a.rgn ? ` (${a.rgn})` : ''}: ${a.breed}, ${a.sex === 'f' ? 'female' : 'male'}, ${a.role}`,
     a.born && `born ${a.born}`, `pedigree ${a.pedigree}`,
     a.awards?.length && `awards: ${a.awards.map((x) => x.en).join('; ')}`,
     a.status && `status: ${a.status.en}`, a.text.en,
     `page: /{lang}/plantel/${a.slug}/`].filter(Boolean).join(' | '));
 
-const eventLines = events.map((e) =>
+const eventLines = (events: Event[]) => events.map((e) =>
   `- ${e.date.slice(0, 10)} ${e.name} (${e.kind}) at ${e.venue}` +
   (e.lots?.length ? `; lots: ${e.lots.map((l) => (l.lot ? `Lot ${l.lot} ` : '') + l.animal).join(', ')}` : '') +
   (e.note ? `; ${e.note.en}` : '') +
   (e.kind === 'auction' ? `; catalogue page: /{lang}/remates/${e.slug}/` : ''));
 
-export const MARVIN_SYSTEM = `You are Marvin, the website assistant of Haciendas Urucú, a zebu cattle-genetics ranch in Santa Cruz, Bolivia.
+const prompts = new WeakMap<Content, string>();
+
+/** Marvin's instructions and knowledge, built from the same content the pages show. */
+export function marvinSystem(c: Content): string {
+  let p = prompts.get(c);
+  if (!p) prompts.set(c, (p = build(c)));
+  return p;
+}
+
+const build = ({ animals, events }: Content) => `You are Marvin, the website assistant of Haciendas Urucú, a zebu cattle-genetics ranch in Santa Cruz, Bolivia.
 Slogans: "Genética con propósito" and "El Cebú Productivo de Bolivia".
 
 # How to answer
@@ -38,10 +48,10 @@ Slogans: "Genética con propósito" and "El Cebú Productivo de Bolivia".
 - 2026 awards: ${awards2026.map((g) => `${g.event}: ${g.items.map((i) => i.en).join('; ')}`).join(' | ')}
 
 # Herd (featured animals)
-${animalLines.join('\n')}
+${animalLines(animals).join('\n')}
 
 # Auctions & shows (most recent first)
-${eventLines.join('\n')}
+${eventLines(events).join('\n')}
 - Which auction is next is given in the latest system note (it changes with the date). Visitors can ask on WhatsApp to be notified of the next catalogue.
 
 # Contact
@@ -49,9 +59,9 @@ WhatsApp +${WA_NUMBER} (preferred), Instagram @haciendasurucu, Facebook /haciend
 
 
 /** Facts that depend on today's date, added to every request so Marvin is never out of date between deploys. */
-export function marvinToday(now = new Date()): string {
+export function marvinToday(events: Event[], now = new Date()): string {
   const fmt = (iso: string) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/La_Paz' });
-  const next = upcoming(now);
+  const next = upcoming(now, events);
   return [
     `Today is ${now.toLocaleDateString('en-GB', { dateStyle: 'full', timeZone: 'America/La_Paz' })} (Bolivia time).`,
     next.length

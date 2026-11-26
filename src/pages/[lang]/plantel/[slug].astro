@@ -1,33 +1,38 @@
 ---
-import { Image } from 'astro:assets';
 import Base from '../../../layouts/Base.astro';
 import WaButton from '../../../components/WaButton.astro';
 import VideoPlayer from '../../../components/VideoPlayer.astro';
 import AnimalCard from '../../../components/AnimalCard.astro';
 import Icon from '../../../components/Icon.astro';
-import { locales, href, useT, type Locale } from '../../../i18n/ui';
-import { animals, type Animal } from '../../../data/animals';
+import Photo from '../../../components/Photo.astro';
+import { href, isLocale, useT, type Locale } from '../../../i18n/ui';
+import { getContent } from '../../../lib/content';
 import { breeds } from '../../../data/site';
-import { photo } from '../../../lib/media';
+import { photo, isUrl, hasPhoto, posterSrc } from '../../../lib/media';
 import { lotsOf } from '../../../lib/auction';
 
-export const getStaticPaths = () => locales.flatMap((lang) => animals.map((a) => ({ params: { lang, slug: a.slug }, props: { a } })));
+// Rendered on request (and cached, see astro.config.mjs) so animals and auctions come fresh from the content sheet.
+export const prerender = false;
+const { animals, events } = await getContent();
+const a = animals.find((x) => x.slug === Astro.params.slug);
+if (!isLocale(Astro.params.lang) || !a) return new Response(null, { status: 404 });
 const lang = Astro.params.lang as Locale;
-const { a } = Astro.props as { a: Animal };
 const t = useT(lang);
 const breed = breeds.find((b) => b.id === a.breed)!.name[lang];
 const born = a.born && new Date(`${a.born}T12:00:00`).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });
 const more = animals.filter((x) => x.slug !== a.slug && x.breed === a.breed).slice(0, 4);
 const row = 'grid gap-1 py-4 sm:grid-cols-[9rem_1fr] sm:gap-4';
-const offered = lotsOf(a.slug);
+const offered = lotsOf(a.slug, events);
+// The picture WhatsApp and social networks show when this page is shared: the photo, else the video's cover.
+const shareImage = a.photo && hasPhoto(a.photo) ? (isUrl(a.photo) ? a.photo : photo(a.photo)) : a.video ? posterSrc(a.video) : undefined;
 ---
-<Base lang={lang} title={a.name} description={a.text[lang]} image={a.photo ? photo(a.photo) : undefined}>
+<Base lang={lang} title={a.name} description={a.text[lang]} image={shareImage}>
   <article class="container-x grid gap-12 pb-24 pt-8 lg:grid-cols-2 lg:gap-24 lg:pb-36 lg:pt-14">
     <div class="grid content-start gap-6">
       <a href={href(lang, 'herd')} class="inline-flex min-h-11 items-center gap-2 self-start text-[0.9375rem] font-semibold hover:text-achiote lg:hidden"><Icon name="arrow-left" />{t('herd.back')}</a>
-      {a.photo && (
+      {a.photo && hasPhoto(a.photo) && (
         <div class="overflow-hidden rounded-[2px] bg-paper-deep">
-          <Image src={photo(a.photo)} alt={a.name} widths={[600, 900, 1300]} sizes="(min-width:1024px) 50vw, 100vw" loading="eager" fetchpriority="high" class="w-full object-cover" />
+          <Photo src={a.photo} alt={a.name} widths={[600, 900, 1300]} sizes="(min-width:1024px) 50vw, 100vw" loading="eager" fetchpriority="high" class="w-full object-cover" />
         </div>
       )}
       {a.video && <VideoPlayer id={a.video} title={a.name} credit={a.credit} class:list={[a.photo ? 'max-w-xs' : 'mx-auto w-full max-w-md']} />}

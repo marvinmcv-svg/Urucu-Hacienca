@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { API, MODELS, callModel } from '../../lib/nvidia';
+import { getContent } from '../../lib/content';
 
 export const prerender = false;
 
@@ -31,5 +32,8 @@ export const GET: APIRoute = async ({ request, clientAddress }) => {
     const j = r?.ok ? await r.json().catch(() => null) : null;
     available = ((j?.data ?? []) as { id: string }[]).map((m) => m.id).sort();
   }
-  return Response.json({ keySet: !!key, models: results, available }, { headers: { 'cache-control': 'no-store' } });
+  // Where the animals and auctions shown on the site come from right now.
+  const c = await getContent();
+  const content = { source: c.source, sheetConfigured: !!process.env.CONTENT_SHEET_ID, animals: c.animals.length, events: c.events.length, alertsConnected: !!process.env.ALERTS_WEBHOOK_URL };
+  return Response.json({ keySet: !!key, content, models: results, available }, { headers: { 'cache-control': 'no-store' } });
 };
