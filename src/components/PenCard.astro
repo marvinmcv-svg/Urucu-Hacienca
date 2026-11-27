@@ -1,0 +1,38 @@
+---
+// A printable pen card (A6): lot number, name, breed, pedigree, top award, and a QR code to the animal's page.
+// Used at shows and auctions: buyers scan it at the pen to see the video and ask on WhatsApp.
+import QRCode from 'qrcode';
+import Logo from './Logo.astro';
+import { breeds } from '../data/site';
+import { site } from '../data/site';
+import { useT, type Locale } from '../i18n/ui';
+import type { LotView } from '../lib/auction';
+interface Props { lot: LotView; url: string; lang: Locale; auction?: string }
+const { lot, url, lang, auction } = Astro.props;
+const t = useT(lang);
+const qr = await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#141c17', light: '#00000000' } });
+const breed = breeds.find((b) => b.id === lot.breed)?.name[lang];
+const born = lot.born && new Date(`${lot.born}T12:00:00`).toLocaleDateString(lang, { month: 'short', year: 'numeric' });
+const facts = [breed, lot.sex && t(`sex.${lot.sex}`), born, lot.rgn && `RGN ${lot.rgn}`].filter(Boolean).join(' · ');
+const [sire, ...dam] = (lot.pedigree ?? '').split(' × ');
+---
+<article class="pen">
+  <div class="pen-top">
+    <span class="pen-logo"><Logo /></span>
+    {lot.lot ? <p class="pen-lot"><span>{t('auctions.lot')}</span>{lot.lot}</p> : lot.top && <p class="pen-top-pct">Top {lot.top}</p>}
+  </div>
+  <div class="pen-body">
+    <p class="pen-facts">{facts}</p>
+    <h2 class="pen-name">{lot.name}</h2>
+    {lot.pedigree && <p class="pen-ped">{sire}{dam.length > 0 && <><i> × </i>{dam.join(' × ')}</>}</p>}
+    {(lot.award || (lot.lot && lot.top)) && <p class="pen-award">{[lot.lot && lot.top && `Top ${lot.top}`, lot.award?.[lang]].filter(Boolean).join(' · ')}</p>}
+  </div>
+  <div class="pen-foot">
+    <div class="pen-qr" set:html={qr} />
+    <div class="pen-cta">
+      <p>{t('field.scan')}</p>
+      <p class="pen-wa">WhatsApp {site.phoneDisplay}</p>
+      {auction && <p class="pen-auction">{auction}</p>}
+    </div>
+  </div>
+</article>

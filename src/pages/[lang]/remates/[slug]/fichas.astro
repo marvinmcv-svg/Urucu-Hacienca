@@ -1,0 +1,22 @@
+---
+// Printable pen cards for every lot of an auction (A6, one per page). QR code → the animal's page, or the lot on the catalogue.
+import Base from '../../../../layouts/Base.astro';
+import PenCards from '../../../../components/PenCards.astro';
+import { isLocale, useT, type Locale } from '../../../../i18n/ui';
+import { getContent } from '../../../../lib/content';
+import { lotView } from '../../../../lib/auction';
+
+export const prerender = false;
+const { animals, events } = await getContent();
+const e = events.find((x) => x.kind === 'auction' && x.slug === Astro.params.slug);
+if (!isLocale(Astro.params.lang) || !e) return new Response(null, { status: 404 });
+const lang = Astro.params.lang as Locale;
+const t = useT(lang);
+const items = (e.lots ?? []).map((l) => lotView(l, animals)).sort((a, b) => (a.lot ?? 1e9) - (b.lot ?? 1e9)).map((lot) => ({
+  lot,
+  url: new URL(lot.slug ? `/${lang}/plantel/${lot.slug}/?ref=qr` : `/${lang}/remates/${e.slug}/?ref=qr#lote-${lot.lot ?? ''}`, Astro.site).href,
+}));
+---
+<Base lang={lang} title={`${t('field.cards')} · ${e.name}`} noindex band={false}>
+  <PenCards items={items} lang={lang} title={e.name} auction={e.name} />
+</Base>

@@ -1,16 +1,16 @@
 ---
-import Base from '../../../layouts/Base.astro';
-import WaButton from '../../../components/WaButton.astro';
-import VideoPlayer from '../../../components/VideoPlayer.astro';
-import AnimalCard from '../../../components/AnimalCard.astro';
-import Icon from '../../../components/Icon.astro';
-import Photo from '../../../components/Photo.astro';
-import GeneticsPanel from '../../../components/GeneticsPanel.astro';
-import { href, isLocale, useT, type Locale } from '../../../i18n/ui';
-import { getContent } from '../../../lib/content';
-import { breeds } from '../../../data/site';
-import { photo, isUrl, hasPhoto, posterSrc } from '../../../lib/media';
-import { lotsOf } from '../../../lib/auction';
+import Base from '../../../../layouts/Base.astro';
+import WaButton from '../../../../components/WaButton.astro';
+import VideoPlayer from '../../../../components/VideoPlayer.astro';
+import AnimalCard from '../../../../components/AnimalCard.astro';
+import Icon from '../../../../components/Icon.astro';
+import Photo from '../../../../components/Photo.astro';
+import GeneticsPanel from '../../../../components/GeneticsPanel.astro';
+import { href, isLocale, useT, type Locale } from '../../../../i18n/ui';
+import { getContent } from '../../../../lib/content';
+import { breeds } from '../../../../data/site';
+import { photo, isUrl, hasPhoto, posterSrc } from '../../../../lib/media';
+import { lotsOf } from '../../../../lib/auction';
 
 // Rendered on request (and cached, see astro.config.mjs) so animals and auctions come fresh from the content sheet.
 export const prerender = false;
@@ -57,6 +57,7 @@ const shareImage = a.photo && hasPhoto(a.photo) ? (isUrl(a.photo) ? a.photo : ph
       </dl>
       <GeneticsPanel a={a} lang={lang} />
       <WaButton intent="animal" lang={lang} vars={{ animal: a.rgn ? `${a.name} (${a.rgn})` : a.name }} class="mt-10 w-full sm:w-auto">{t('cta.ask_animal')}</WaButton>
+      <a href={href(lang, `plantel/${a.slug}/ficha/`)} class="link-line mt-5 block w-fit text-sm text-ink-soft hover:text-ink">{t('field.cards')} ↗</a>
     </div>
   </article>
   {more.length > 0 && (

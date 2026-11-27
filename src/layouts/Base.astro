@@ -13,8 +13,8 @@ import { remoteImg } from '../lib/media';
 import displayFont from '@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-opsz-normal.woff2?url';
 import bodyFont from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-standard-normal.woff2?url';
 
-interface Props { lang: Locale; title?: string; description?: string; image?: ImageMetadata | string; band?: boolean; jsonLd?: object[]; overlay?: boolean }
-const { lang, title, description, image = ogDefault, band = true, jsonLd = [], overlay = false } = Astro.props;
+interface Props { noindex?: boolean; lang: Locale; title?: string; description?: string; image?: ImageMetadata | string; band?: boolean; jsonLd?: object[]; overlay?: boolean }
+const { noindex = false, lang, title, description, image = ogDefault, band = true, jsonLd = [], overlay = false } = Astro.props;
 const t = useT(lang);
 const fullTitle = title ? `${title} · Haciendas Urucú` : `Haciendas Urucú · ${t('meta.tagline')}`;
 const desc = description ?? t('meta.description');
@@ -44,6 +44,7 @@ const org = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={desc} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={abs(Astro.url.pathname)} />
     {locales.map((l) => <link rel="alternate" hreflang={htmlLang[l]} href={abs(altPaths[l])} />)}
     <link rel="alternate" hreflang="x-default" href={abs(altPaths.es)} />
@@ -51,6 +52,8 @@ const org = {
     <link rel="preload" as="font" type="font/woff2" href={displayFont} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={bodyFont} crossorigin />
     <meta name="theme-color" content="#141c17" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
     <slot name="head" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Haciendas Urucú" />
@@ -72,6 +75,8 @@ const org = {
     <script>
       import { inject } from '@vercel/analytics';
       inject();
+      // Offline support (see public/sw.js). Production only, so development always shows fresh files.
+      if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
     </script>
   </body>
 </html>

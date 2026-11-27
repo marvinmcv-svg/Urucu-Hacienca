@@ -1,0 +1,44 @@
+---
+// "Guardar para ver sin señal": stores this catalogue, each lot's page and their photos on the phone
+// (handled by public/sw.js), so it opens in an auction hall with no signal.
+import { useT, type Locale } from '../i18n/ui';
+interface Props { lang: Locale; tone?: 'ink' | 'paper' }
+const { lang, tone = 'ink' } = Astro.props;
+const t = useT(lang);
+const strings = { save: t('field.save'), saving: t('field.saving'), saved: t('field.saved'), fail: t('field.save_fail') };
+---
+<div class="save-offline" hidden data-strings={JSON.stringify(strings)}>
+  <button type="button" class:list={['inline-flex min-h-11 items-center gap-2.5 text-sm font-semibold link-line', tone === 'ink' ? 'text-paper/85 hover:text-paper' : 'hover:text-achiote']}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" /></svg>
+    <span class="so-label">{t('field.save')}</span>
+  </button>
+  <p class:list={['so-msg text-sm', tone === 'ink' ? 'text-paper/70' : 'text-ink-soft']} role="status" aria-live="polite"></p>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.save-offline').forEach((box) => {
+    if (!('serviceWorker' in navigator) || !('caches' in window)) return;
+    const S = JSON.parse(box.dataset.strings!) as Record<string, string>;
+    const btn = box.querySelector('button')!, label = box.querySelector<HTMLElement>('.so-label')!, msg = box.querySelector<HTMLElement>('.so-msg')!;
+    navigator.serviceWorker.getRegistration().then((reg) => { if (reg) box.hidden = false; });
+    btn.addEventListener('click', async () => {
+      const reg = await navigator.serviceWorker.ready;
+      const sw = reg.active;
+      if (!sw) { msg.textContent = S.fail; return; }
+      // This page, each lot's own page, and the images already shown here.
+      const urls = new Set<string>([location.pathname]);
+      document.querySelectorAll<HTMLAnchorElement>('.lot a[href*="/plantel/"]').forEach((a) => urls.add(new URL(a.href).pathname));
+      document.querySelectorAll<HTMLImageElement>('img').forEach((img) => img.currentSrc && urls.add(img.currentSrc));
+      btn.disabled = true; label.textContent = S.saving; msg.textContent = '';
+      const ch = new MessageChannel();
+      ch.port1.onmessage = (e) => {
+        if (e.data.type === 'progress') label.textContent = `${S.saving} ${e.data.saved}/${e.data.total}`;
+        if (e.data.type === 'done') {
+          btn.disabled = false; label.textContent = S.save;
+          msg.textContent = e.data.saved > 0 && e.data.failed < e.data.saved ? `✓ ${S.saved}` : S.fail;
+        }
+      };
+      sw.postMessage({ type: 'save', urls: [...urls] }, [ch.port2]);
+    });
+  });
+</script>
