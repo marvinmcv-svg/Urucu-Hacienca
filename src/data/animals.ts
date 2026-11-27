@@ -1,6 +1,25 @@
 import type { L } from '../i18n/ui';
 
 export type Breed = 'nelore' | 'nelore-mocho' | 'sindi';
+
+/** Expected progeny differences (DEPs) shown on an animal's page, in this order. Units are per trait. */
+export const TRAITS = [
+  { id: 'peso_destete', unit: 'kg' },
+  { id: 'peso_sobreano', unit: 'kg' },
+  { id: 'perimetro_escrotal', unit: 'cm' },
+  { id: 'precocidad', unit: '%' },
+  { id: 'habilidad_materna', unit: 'kg' },
+  { id: 'area_ojo_bife', unit: 'cm²' },
+  { id: 'grasa', unit: 'mm' },
+] as const;
+export type Trait = (typeof TRAITS)[number]['id'];
+
+export type Genetics = {
+  program?: string; // e.g. "MGTe · ANCP"
+  index?: number; // the program's total index
+  top?: string; // percentile, e.g. "1%"
+  deps?: Partial<Record<Trait, number>>;
+};
 export type Animal = {
   slug: string;
   name: string;
@@ -17,6 +36,11 @@ export type Animal = {
   status?: L;
   text: L;
   featured?: boolean;
+  genetics?: Genetics;
+  /** Measured on the animal itself. */
+  measures?: { scrotal?: number; weight?: number };
+  /** Semen available for AI, and where it is collected. */
+  semen?: { center?: string };
 };
 
 // Source: @haciendasurucu captions (2026). TODO(client): verify every field before launch.
@@ -59,6 +83,7 @@ export const animals: Animal[] = [
     breed: 'nelore', sex: 'm', role: 'bull',
     pedigree: 'REM Passaporte × Cerimonia FIV Camparino',
     video: 'galactico-fiv',
+    genetics: { program: 'MGTe', top: '1%' },
     awards: [{ es: 'MGTe Top 1%, positivo en todas las características', en: 'MGTe Top 1%, positive for every trait', pt: 'MGTe Top 1%, positivo em todas as características' }],
     text: {
       es: 'Lo mejor de la genética Urucú en el Nelore Futuro. Reproductor con excelentes evaluaciones genéticas, hijo de la gran Cerimonia FIV Camparino.',
@@ -74,6 +99,8 @@ export const animals: Animal[] = [
     breed: 'nelore', sex: 'm', role: 'bull',
     pedigree: 'Diplomata da Agronova × Garota FIV Urucú',
     video: 'genio-semen', credit: '@apexgen.bolivia',
+    measures: { scrotal: 40 },
+    semen: { center: 'ApexGen Bolivia' },
     status: { es: 'Contratado para colecta de semen · CE 40 cm', en: 'Contracted for semen collection · SC 40 cm', pt: 'Contratado para coleta de sêmen · CE 40 cm' },
     text: {
       es: 'Toro joven Urucú contratado por ApexGen para colecta de semen: genética Urucú disponible para inseminación.',

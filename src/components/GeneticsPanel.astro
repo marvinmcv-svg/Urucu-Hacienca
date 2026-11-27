@@ -1,0 +1,55 @@
+---
+// An animal's genetic evaluation (programme, index, Top %, DEPs), its own measurements, and semen availability.
+// Renders nothing when the animal has none of these.
+import { TRAITS, type Animal } from '../data/animals';
+import { useT, href, type Locale } from '../i18n/ui';
+import WaButton from './WaButton.astro';
+interface Props { a: Animal; lang: Locale }
+const { a, lang } = Astro.props;
+const t = useT(lang);
+const g = a.genetics, m = a.measures;
+const fmt = (n: number, plus = false) => `${plus && n > 0 ? '+' : ''}${n.toLocaleString(lang, { maximumFractionDigits: 2 })}`;
+const deps = TRAITS.filter((tr) => g?.deps?.[tr.id] !== undefined);
+const show = !!(g || m?.scrotal || m?.weight || a.semen);
+---
+{show && (
+  <section class="mt-10 rounded-[3px] border border-ink/15 bg-white/50 p-5 sm:p-6" aria-labelledby="gen-title">
+    <div class="flex flex-wrap items-baseline justify-between gap-3">
+      <h2 id="gen-title" class="label text-achiote">{t('gen.title')}</h2>
+      <a href={`${href(lang, 'genetica/comparar/')}?a=${a.slug}`} class="link-line text-sm font-semibold">{t('gen.compare')}</a>
+    </div>
+    {g && (g.program || g.top || g.index !== undefined) && (
+      <div class="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
+        {g.top && <p><span class="block font-display text-5xl leading-none text-achiote">Top {g.top}</span>{g.program && <span class="label mt-1 block text-ink-soft">{g.program}</span>}</p>}
+        {!g.top && g.program && <p class="font-display text-3xl">{g.program}</p>}
+        {g.index !== undefined && <p><span class="num block font-display text-4xl leading-none">{fmt(g.index)}</span><span class="label mt-1 block text-ink-soft">{t('gen.index')}</span></p>}
+      </div>
+    )}
+    {deps.length > 0 && (
+      <div class="mt-6">
+        <p class="text-sm font-semibold">{t('gen.deps')}</p>
+        <dl class="mt-2 grid grid-cols-2 gap-x-6 sm:grid-cols-3">
+          {deps.map((tr) => (
+            <div class="border-t border-ink/12 py-2.5">
+              <dt class="text-[0.8125rem] leading-snug text-ink-soft">{t(`gen.t.${tr.id}`)}</dt>
+              <dd class="num mt-0.5 font-display text-2xl">{fmt(g!.deps![tr.id]!, true)} <span class="font-sans text-sm text-ink-soft">{tr.unit}</span></dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    )}
+    {(m?.scrotal || m?.weight) && (
+      <dl class="mt-6 flex flex-wrap gap-x-10 gap-y-3">
+        {m?.scrotal && <div><dt class="text-[0.8125rem] text-ink-soft">{t('gen.scrotal')}</dt><dd class="num font-display text-2xl">{fmt(m.scrotal)} <span class="font-sans text-sm text-ink-soft">cm</span></dd></div>}
+        {m?.weight && <div><dt class="text-[0.8125rem] text-ink-soft">{t('gen.weight')}</dt><dd class="num font-display text-2xl">{fmt(m.weight)} <span class="font-sans text-sm text-ink-soft">kg</span></dd></div>}
+      </dl>
+    )}
+    {a.semen && (
+      <div class="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-ink/12 pt-5">
+        <p><span class="font-semibold">{t('gen.semen')}</span>{a.semen.center && <span class="block text-sm text-ink-soft">{t('gen.semen_at')} {a.semen.center}</span>}</p>
+        <WaButton intent="genetics" lang={lang} size="sm" vars={{ breed: a.name }}>{t('gen.ask_semen')}</WaButton>
+      </div>
+    )}
+    {(g?.index !== undefined || deps.length > 0) && <p class="mt-5 text-xs leading-snug text-ink-soft">{t('gen.note')}</p>}
+  </section>
+)}

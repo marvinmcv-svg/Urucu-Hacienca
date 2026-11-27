@@ -19,6 +19,7 @@ const dam = damParts.join(' × ');
     {a.photo && hasPhoto(a.photo)
       ? <Photo src={a.photo} alt={a.name} widths={[400, 640, 900]} sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 100vw" class="size-full object-cover transition-transform duration-[1.2s] ease-[var(--ease-out-expo)] group-hover:scale-[1.04]" />
       : a.video && <img src={posterSrc(a.video)} alt={a.name} loading="lazy" decoding="async" class="size-full object-cover transition-transform duration-[1.2s] ease-[var(--ease-out-expo)] group-hover:scale-[1.04]" />}
+    {a.genetics?.top && <span class="label num absolute right-3 top-3 rounded-[2px] bg-achiote px-2.5 py-1 text-paper">Top {a.genetics.top}</span>}
     {award && <p class="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-[linear-gradient(to_top,rgb(20_28_23/0.85),transparent)] px-4 pb-3.5 pt-10 text-[0.8125rem] font-semibold text-gold"><Icon name="award" class="size-4" />{award}</p>}
   </div>
   <div class:list={['mt-4 flex items-baseline justify-between gap-3 border-t pt-3', tone === 'ink' ? 'border-paper/20' : 'border-ink/20']}>

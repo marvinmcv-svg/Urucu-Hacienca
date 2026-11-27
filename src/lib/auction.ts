@@ -17,6 +17,7 @@ export type LotView = {
   credit?: string;
   note?: L;
   award?: L;
+  top?: string; // genetic evaluation percentile, e.g. "1%"
 };
 
 /** A lot with the gaps filled from its animal's record (the lot's own fields win). */
@@ -26,7 +27,7 @@ export function lotView(l: Lot, animals: Animal[]): LotView {
     lot: l.lot, name: l.animal, slug: a?.slug,
     breed: l.breed ?? a?.breed, sex: l.sex ?? a?.sex, born: l.born ?? a?.born, rgn: a?.rgn,
     pedigree: l.pedigree ?? a?.pedigree, photo: l.photo ?? a?.photo, video: l.video ?? a?.video,
-    credit: l.credit ?? (l.photo || l.video ? undefined : a?.credit), note: l.note, award: a?.awards?.[0],
+    credit: l.credit ?? (l.photo || l.video ? undefined : a?.credit), note: l.note, award: a?.awards?.[0], top: a?.genetics?.top,
   };
 }
 

@@ -1,7 +1,7 @@
 // Animals and auctions come from the ranch's Google Sheet ("Haciendas Urucú · Contenido del sitio web"),
 // so the team can update the site without a developer. The data files in src/data are the fallback:
 // they are used when CONTENT_SHEET_ID is not set, or when the sheet can't be read or has no valid rows.
-import { animals as codeAnimals, type Animal, type Breed } from '../data/animals.ts';
+import { animals as codeAnimals, TRAITS, type Animal, type Breed, type Genetics } from '../data/animals.ts';
 import { events as codeEvents, type Event, type Lot } from '../data/events.ts';
 import type { L } from '../i18n/ui';
 
@@ -51,10 +51,10 @@ async function loadSheet(id: string): Promise<Content> {
 
 const BREEDS: Breed[] = ['nelore', 'nelore-mocho', 'sindi'];
 const ROLES = { donante: 'donor', reproductor: 'bull', vaquilla: 'heifer', ternera: 'calf' } as const;
-const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
-const breed = (s: string) => BREEDS.find((b) => b === plain(s).replace(/\s+/g, '-'));
-const sex = (s: string): 'f' | 'm' | undefined => (/^(h|f)/.test(plain(s)) ? 'f' : /^m/.test(plain(s)) ? 'm' : undefined);
-const yes = (s: string) => /^(si|s|yes|x|1|true)$/.test(plain(s));
+const plain = (s?: string) => (s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+const breed = (s?: string) => BREEDS.find((b) => b === plain(s).replace(/\s+/g, '-'));
+const sex = (s?: string): 'f' | 'm' | undefined => (/^(h|f)/.test(plain(s)) ? 'f' : /^m/.test(plain(s)) ? 'm' : undefined);
+const yes = (s?: string) => /^(si|s|yes|x|1|true)$/.test(plain(s));
 const slugOk = (s: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s);
 
 /** Spanish text with optional English/Portuguese; empty translations fall back to Spanish. */
@@ -79,6 +79,21 @@ export function isoDate(s: string): string | undefined {
   if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
   return undefined;
 }
+/** A number as typed in a sheet: "1,5", "1.5", "+12", "40 cm". */
+export function num(s?: string): number | undefined {
+  const m = (s ?? '').replace(/\s/g, '').replace(',', '.').match(/^[+-]?\d*\.?\d+/);
+  return m ? Number(m[0]) : undefined;
+}
+
+/** "1%", "Top 1%", "0,5" → "1%" / "0.5%". */
+const topPct = (s?: string) => { const m = (s ?? '').replace(',', '.').match(/\d+(\.\d+)?/); return m ? `${m[0]}%` : undefined; };
+
+function genetics(r: Record<string, string>): Genetics | undefined {
+  const deps = Object.fromEntries(TRAITS.map((t) => [t.id, num(r[`dep_${t.id}`])]).filter(([, v]) => v !== undefined));
+  const g: Genetics = { program: r.evaluacion || undefined, index: num(r.indice), top: topPct(r.top), deps: Object.keys(deps).length ? deps : undefined };
+  return g.program || g.index !== undefined || g.top || g.deps ? g : undefined;
+}
+
 const hhmm = (s: string) => {
   const m = s.match(/^(\d{1,2})[:.h](\d{2})/);
   return m ? `${m[1].padStart(2, '0')}:${m[2]}` : '10:00';
@@ -92,6 +107,9 @@ function toAnimal(r: Record<string, string>): Animal | undefined {
     slug: r.slug, name: r.nombre, rgn: r.rgn || undefined, breed: b, sex: s, role,
     born: isoDate(r.nacimiento), pedigree: r.genealogia || '', photo: r.foto || undefined, video: r.video || undefined,
     credit: r.credito || undefined, awards: l10nList(r, 'premios'), status: l10n(r, 'situacion'), text, featured: yes(r.destacado),
+    genetics: genetics(r),
+    measures: num(r.perimetro_escrotal_cm) || num(r.peso_kg) ? { scrotal: num(r.perimetro_escrotal_cm), weight: num(r.peso_kg) } : undefined,
+    semen: yes(r.semen) || r.central ? { center: r.central || undefined } : undefined,
   };
 }
 

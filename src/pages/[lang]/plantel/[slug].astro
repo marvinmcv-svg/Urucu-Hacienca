@@ -5,6 +5,7 @@ import VideoPlayer from '../../../components/VideoPlayer.astro';
 import AnimalCard from '../../../components/AnimalCard.astro';
 import Icon from '../../../components/Icon.astro';
 import Photo from '../../../components/Photo.astro';
+import GeneticsPanel from '../../../components/GeneticsPanel.astro';
 import { href, isLocale, useT, type Locale } from '../../../i18n/ui';
 import { getContent } from '../../../lib/content';
 import { breeds } from '../../../data/site';
@@ -54,6 +55,7 @@ const shareImage = a.photo && hasPhoto(a.photo) ? (isUrl(a.photo) ? a.photo : ph
         {a.awards?.length && <div class:list={[row, 'border-b border-ink/12']}><dt class="label pt-1 text-ink-soft">{t('herd.awards')}</dt>
           <dd><ul class="grid gap-2">{a.awards.map((w) => <li class="flex gap-2.5"><Icon name="award" class="mt-1 size-4 text-gold" />{w[lang]}</li>)}</ul></dd></div>}
       </dl>
+      <GeneticsPanel a={a} lang={lang} />
       <WaButton intent="animal" lang={lang} vars={{ animal: a.rgn ? `${a.name} (${a.rgn})` : a.name }} class="mt-10 w-full sm:w-auto">{t('cta.ask_animal')}</WaButton>
     </div>
   </article>

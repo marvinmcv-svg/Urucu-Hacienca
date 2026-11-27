@@ -1,0 +1,140 @@
+---
+// Side-by-side comparison of up to three animals: pedigree, genetic evaluation, DEPs, measurements, awards.
+// Every animal is rendered as a table column; the visitor's choice (kept in ?sel=) shows or hides columns.
+import Base from '../../../layouts/Base.astro';
+import PageHero from '../../../components/PageHero.astro';
+import Photo from '../../../components/Photo.astro';
+import Icon from '../../../components/Icon.astro';
+import { href, isLocale, useT, type Locale } from '../../../i18n/ui';
+import { TRAITS, type Animal } from '../../../data/animals';
+import { breeds } from '../../../data/site';
+import { getContent } from '../../../lib/content';
+import { lotsOf } from '../../../lib/auction';
+import { hasPhoto, posterSrc } from '../../../lib/media';
+import { waLink } from '../../../lib/wa';
+
+export const prerender = false;
+if (!isLocale(Astro.params.lang)) return new Response(null, { status: 404 });
+const lang = Astro.params.lang as Locale;
+const t = useT(lang);
+const { animals, events } = await getContent();
+
+// Bulls and donors first (they are what buyers compare), then the rest.
+const order = { bull: 0, donor: 1, heifer: 2, calf: 3 } as const;
+const list = [...animals].sort((a, b) => order[a.role] - order[b.role]);
+const wanted = (Astro.url.searchParams.get('sel') ?? Astro.url.searchParams.get('a') ?? '').split(',').filter((s) => list.some((a) => a.slug === s));
+const initial = (wanted.length ? wanted : list.filter((a) => a.genetics || a.measures).map((a) => a.slug)).slice(0, 3);
+const chosen = initial.length >= 2 ? initial : [...new Set([...initial, ...list.map((a) => a.slug)])].slice(0, 2);
+
+const fmt = (n: number, plus = false) => `${plus && n > 0 ? '+' : ''}${n.toLocaleString(lang, { maximumFractionDigits: 2 })}`;
+const ageMonths = (born?: string) => {
+  if (!born) return undefined;
+  const b = new Date(`${born}T12:00:00`), n = new Date();
+  return (n.getFullYear() - b.getFullYear()) * 12 + n.getMonth() - b.getMonth();
+};
+const traits = TRAITS.filter((tr) => list.some((a) => a.genetics?.deps?.[tr.id] !== undefined));
+type Row = { label: string; cell: (a: Animal) => string | undefined };
+const allRows: Row[] = [
+  { label: t('gen.breed'), cell: (a) => `${breeds.find((b) => b.id === a.breed)?.name[lang]} · ${t(`role.${a.role}`)} · ${t(`sex.${a.sex}`)}` },
+  { label: t('gen.age'), cell: (a) => { const m = ageMonths(a.born); return m === undefined ? undefined : `${m} ${t('gen.months')}`; } },
+  { label: 'RGN', cell: (a) => a.rgn },
+  { label: t('herd.pedigree'), cell: (a) => a.pedigree || undefined },
+  { label: t('gen.title'), cell: (a) => [a.genetics?.program, a.genetics?.top && `Top ${a.genetics.top}`].filter(Boolean).join(' · ') || undefined },
+  { label: t('gen.index'), cell: (a) => (a.genetics?.index !== undefined ? fmt(a.genetics.index) : undefined) },
+  ...traits.map((tr) => ({ label: `DEP ${t(`gen.t.${tr.id}`)}`, cell: (a: Animal) => { const v = a.genetics?.deps?.[tr.id]; return v === undefined ? undefined : `${fmt(v, true)} ${tr.unit}`; } })),
+  { label: t('gen.scrotal'), cell: (a) => (a.measures?.scrotal ? `${fmt(a.measures.scrotal)} cm` : undefined) },
+  { label: t('gen.weight'), cell: (a) => (a.measures?.weight ? `${fmt(a.measures.weight)} kg` : undefined) },
+  { label: t('gen.semen'), cell: (a) => (a.semen ? a.semen.center ?? '✓' : undefined) },
+  { label: t('herd.status'), cell: (a) => a.status?.[lang] },
+  { label: t('herd.awards'), cell: (a) => a.awards?.map((w) => w[lang]).join(' · ') },
+  { label: t('auctions.in_auction'), cell: (a) => lotsOf(a.slug, events).map(({ event, lot }) => `${lot ? `${t('auctions.lot')} ${lot} · ` : ''}${event.name}`).join(' · ') || undefined },
+];
+// Only rows that at least one animal has a value for.
+const rows = allRows.filter((r) => list.some((a) => r.cell(a)));
+const waBase = waLink('animal', lang, { animal: '__ANIMALS__' });
+---
+<Base lang={lang} title={t('gen.compare_title')} description={t('gen.compare_lead')}>
+  <PageHero label={t('nav.genetics')} title={t('gen.compare_title')} lead={t('gen.compare_lead')} />
+
+  <section class="container-x pb-24 lg:pb-32" data-compare data-max="3" data-empty={t('gen.compare_empty')} data-max-msg={t('gen.compare_max')} data-wa={waBase} data-names={JSON.stringify(Object.fromEntries(list.map((a) => [a.slug, a.name])))}>
+    <div role="group" aria-label={t('gen.compare_title')} class="flex flex-wrap gap-2">
+      {list.map((a) => (
+        <button type="button" class="cmp-chip" data-pick={a.slug} aria-pressed={chosen.includes(a.slug) ? 'true' : 'false'}>
+          {a.name}{a.genetics?.top && <span class="label ml-2 text-achiote">Top {a.genetics.top}</span>}
+        </button>
+      ))}
+    </div>
+    <p class="cmp-msg mt-4 min-h-6 text-sm text-ink-soft" role="status" aria-live="polite"></p>
+
+    <div class="mt-6 overflow-x-auto border-y border-ink/20">
+      <table class="w-full min-w-[34rem] border-collapse text-left text-[0.9375rem]">
+        <thead>
+          <tr>
+            <th class="w-40 p-3 align-bottom"><span class="sr-only">{t('gen.compare')}</span></th>
+            {list.map((a) => (
+              <th data-col={a.slug} hidden={!chosen.includes(a.slug)} class="min-w-48 p-3 align-bottom font-normal">
+                <a href={href(lang, `plantel/${a.slug}/`)} class="group block">
+                  <div class="aspect-[4/3] overflow-hidden rounded-[2px] bg-paper-deep">
+                    {a.photo && hasPhoto(a.photo)
+                      ? <Photo src={a.photo} alt={a.name} widths={[320, 480]} sizes="16rem" class="size-full object-cover" />
+                      : a.video && <img src={posterSrc(a.video)} alt={a.name} loading="lazy" class="size-full object-cover" />}
+                  </div>
+                  <span class="mt-3 block font-display text-2xl leading-tight group-hover:text-achiote">{a.name}</span>
+                </a>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr class="border-t border-ink/12">
+              <th scope="row" class="label p-3 align-top font-semibold text-ink-soft">{r.label}</th>
+              {list.map((a) => <td data-col={a.slug} hidden={!chosen.includes(a.slug)} class="p-3 align-top leading-snug">{r.cell(a) ?? <span class="text-ink-soft">—</span>}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <a class="cmp-wa mt-8 inline-flex min-h-13 items-center gap-3 rounded-[3px] bg-wa-dark px-6 text-[0.9375rem] font-semibold text-white hover:bg-[#0b6334]" href="#" target="_blank" rel="noopener" data-wa-intent="animal">
+      <Icon name="whatsapp" class="size-5" />{t('gen.compare_ask')}
+    </a>
+    <p class="mt-6 max-w-2xl text-xs leading-snug text-ink-soft">{t('gen.note')}</p>
+  </section>
+</Base>
+
+<style>
+  .cmp-chip { min-height: 2.75rem; padding: .5rem 1rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--color-ink) 25%, transparent); font-size: .9375rem; transition: background .2s, color .2s; }
+  .cmp-chip:hover { border-color: var(--color-ink); }
+  .cmp-chip[aria-pressed='true'] { background: var(--color-ink); color: var(--color-paper); border-color: var(--color-ink); }
+  .cmp-chip[aria-pressed='true'] span { color: var(--color-ember); }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-compare]')!;
+  const max = Number(root.dataset.max);
+  const names = JSON.parse(root.dataset.names!) as Record<string, string>;
+  const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+  const msg = root.querySelector<HTMLElement>('.cmp-msg')!;
+  const wa = root.querySelector<HTMLAnchorElement>('.cmp-wa')!;
+  const S = { empty: root.dataset.empty!, max: root.dataset.maxMsg! };
+  const selected = () => chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.dataset.pick!);
+  function apply() {
+    const sel = selected();
+    root.querySelectorAll<HTMLElement>('[data-col]').forEach((el) => (el.hidden = !sel.includes(el.dataset.col!)));
+    msg.textContent = sel.length < 2 ? S.empty : '';
+    wa.hidden = sel.length < 1;
+    const list = sel.map((s) => names[s]).join(', ');
+    wa.href = root.dataset.wa!.replace(encodeURIComponent('__ANIMALS__'), encodeURIComponent(list));
+    const url = new URL(location.href);
+    url.searchParams.delete('a');
+    url.searchParams.set('sel', sel.join(','));
+    history.replaceState(null, '', url);
+  }
+  chips.forEach((c) => c.addEventListener('click', () => {
+    const on = c.getAttribute('aria-pressed') === 'true';
+    if (!on && selected().length >= max) { msg.textContent = S.max; return; }
+    c.setAttribute('aria-pressed', String(!on));
+    apply();
+  }));
+  apply();
+</script>
