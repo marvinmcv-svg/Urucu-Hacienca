@@ -17,6 +17,7 @@ import { upcoming } from '../../data/events';
 import { getContent } from '../../lib/content';
 import FreshEvents from '../../components/FreshEvents.astro';
 import AlertSignup from '../../components/AlertSignup.astro';
+import CustomerResults from '../../components/CustomerResults.astro';
 import { photo } from '../../lib/media';
 
 // Rendered on request (and cached, see astro.config.mjs) so animals and auctions come fresh from the content sheet.
@@ -187,6 +188,8 @@ const stats = [
       </div>
     </div>
   </section>
+
+  {content.customers.some((c) => c.result) && <CustomerResults customers={content.customers} lang={lang} compact />}
 
   <AlertSignup lang={lang} />
 

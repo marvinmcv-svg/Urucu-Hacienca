@@ -3,9 +3,10 @@
 // they are used when CONTENT_SHEET_ID is not set, or when the sheet can't be read or has no valid rows.
 import { animals as codeAnimals, TRAITS, type Animal, type Breed, type Genetics } from '../data/animals.ts';
 import { events as codeEvents, type Event, type Lot } from '../data/events.ts';
+import { customers as codeCustomers, type Customer } from '../data/customers.ts';
 import type { L } from '../i18n/ui';
 
-export type Content = { animals: Animal[]; events: Event[]; source: 'sheet' | 'code' };
+export type Content = { animals: Animal[]; events: Event[]; customers: Customer[]; source: 'sheet' | 'code' };
 
 const TTL_MS = 5 * 60_000;
 let cache: { at: number; value: Promise<Content> } | null = null;
@@ -16,11 +17,11 @@ export const resetContentCache = () => { cache = null; };
 /** The site's animals and events, from the sheet when available (cached for 5 minutes per server instance). */
 export function getContent(): Promise<Content> {
   const id = process.env.CONTENT_SHEET_ID;
-  if (!id) return Promise.resolve({ animals: codeAnimals, events: codeEvents, source: 'code' });
+  if (!id) return Promise.resolve({ animals: codeAnimals, events: codeEvents, customers: codeCustomers, source: 'code' });
   if (cache && Date.now() - cache.at < TTL_MS) return cache.value;
   const value = loadSheet(id).catch((err) => {
     console.error('content sheet:', String(err));
-    return { animals: codeAnimals, events: codeEvents, source: 'code' as const };
+    return { animals: codeAnimals, events: codeEvents, customers: codeCustomers, source: 'code' as const };
   });
   cache = { at: Date.now(), value };
   return value;
@@ -40,11 +41,13 @@ async function tab(id: string, name: string): Promise<Record<string, string>[]> 
 }
 
 async function loadSheet(id: string): Promise<Content> {
-  const [a, e, l] = await Promise.all([tab(id, 'Animales'), tab(id, 'Remates'), tab(id, 'Lotes')]);
+  // "Clientes" is optional: an older sheet without it still works.
+  const [a, e, l, c] = await Promise.all([tab(id, 'Animales'), tab(id, 'Remates'), tab(id, 'Lotes'), tab(id, 'Clientes').catch(() => [])]);
   const animals = a.map(toAnimal).filter((x): x is Animal => !!x);
   const events = e.map((r) => toEvent(r, l)).filter((x): x is Event => !!x).sort((x, y) => +new Date(y.date) - +new Date(x.date));
   if (!animals.length && !events.length) throw new Error('the sheet has no valid rows');
-  return { animals: animals.length ? animals : codeAnimals, events: events.length ? events : codeEvents, source: 'sheet' };
+  const customers = c.map(toCustomer).filter((x): x is Customer => !!x);
+  return { animals: animals.length ? animals : codeAnimals, events: events.length ? events : codeEvents, customers, source: 'sheet' };
 }
 
 // ---------- rows → site data ----------
@@ -132,6 +135,15 @@ function toEvent(r: Record<string, string>, lots: Record<string, string>[]): Eve
     venue: r.lugar || 'Fexpocruz · Santa Cruz', stream: r.transmision || undefined, catalogue: r.catalogo_pdf || undefined,
     about: l10n(r, 'descripcion'), note: l10n(r, 'nota'), video: r.video || undefined, credit: r.credito || undefined,
     lots: lots.filter((x) => x.remate === r.slug).map(toLot).filter((x): x is Lot => !!x),
+  };
+}
+
+function toCustomer(r: Record<string, string>): Customer | undefined {
+  if (!r.nombre || !r.lugar) return undefined;
+  return {
+    name: r.nombre, ranch: r.hacienda || undefined, place: r.lugar, region: r.departamento || undefined, country: r.pais || undefined,
+    lat: num(r.lat), lng: num(r.lng), breed: r.raza || undefined, genetics: l10n(r, 'genetica'), result: l10n(r, 'resultado'),
+    video: r.video || undefined, photo: r.foto || undefined,
   };
 }
 

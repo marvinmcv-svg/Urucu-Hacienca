@@ -4,12 +4,17 @@ import PageHero from '../../../components/PageHero.astro';
 import SectionHead from '../../../components/SectionHead.astro';
 import VideoPlayer from '../../../components/VideoPlayer.astro';
 import WaButton from '../../../components/WaButton.astro';
-import { locales, useT, type Locale } from '../../../i18n/ui';
+import CustomerResults from '../../../components/CustomerResults.astro';
+import { isLocale, useT, type Locale } from '../../../i18n/ui';
+import { getContent } from '../../../lib/content';
 import { partners } from '../../../data/site';
 import { photo } from '../../../lib/media';
 
-export const getStaticPaths = () => locales.map((lang) => ({ params: { lang } }));
+// Rendered on request (and cached) so customers come fresh from the content sheet.
+export const prerender = false;
+if (!isLocale(Astro.params.lang)) return new Response(null, { status: 404 });
 const lang = Astro.params.lang as Locale;
+const { customers } = await getContent();
 const t = useT(lang);
 const values = [1, 2, 3, 4] as const;
 ---
@@ -42,6 +47,8 @@ const values = [1, 2, 3, 4] as const;
     <SectionHead title={t('about.philosophy.title')} lead={t('about.philosophy.body')} meta={t('gallery.explains')} />
     <VideoPlayer id="rusticidad-explica" title={`${t('gallery.explains')}: ${t('about.values.1')}`} class="mx-auto w-full max-w-sm" />
   </section>
+
+  <CustomerResults customers={customers} lang={lang} />
 
   <section class="border-t border-ink/15 bg-paper-deep/50">
     <div class="container-x grid gap-12 py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-24 lg:py-28">

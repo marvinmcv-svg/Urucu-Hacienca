@@ -1,0 +1,46 @@
+---
+// Map of where Urucú genetics are working, with customers' own words underneath.
+// Without customers yet, the map still shows the ranch and the auction venue.
+import GeneticsMap from './GeneticsMap.astro';
+import Photo from './Photo.astro';
+import WaButton from './WaButton.astro';
+import Icon from './Icon.astro';
+import { hasPhoto } from '../lib/media';
+import type { Customer } from '../data/customers';
+import { useT, type Locale } from '../i18n/ui';
+interface Props { customers: Customer[]; lang: Locale; compact?: boolean }
+const { customers, lang, compact = false } = Astro.props;
+const t = useT(lang);
+const stories = customers.filter((c) => c.result).slice(0, compact ? 3 : 12);
+---
+<section class="border-t border-ink/15" aria-labelledby="cust-title">
+  <div class="container-x grid items-center gap-12 py-24 lg:grid-cols-[1fr_1.1fr] lg:gap-20 lg:py-32">
+    <div>
+      <p class="label text-achiote">{t('cust.eyebrow')}</p>
+      <h2 id="cust-title" class="mt-4 text-[2.4rem] leading-[1.02] sm:text-5xl lg:text-[4rem]">{t('cust.title')}</h2>
+      <p class="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">{t('cust.lead')}</p>
+      <ul class="mt-8 grid gap-3 text-[0.9375rem]">
+        <li class="flex items-center gap-3"><span class="relative grid size-5 place-items-center"><span class="absolute size-5 rounded-full bg-achiote/25"></span><span class="size-3 rounded-full bg-achiote ring-2 ring-paper"></span></span>Hacienda Pesquería · San Matías</li>
+        <li class="flex items-center gap-3"><span class="grid size-5 place-items-center"><span class="size-3 rotate-45 bg-ink ring-2 ring-paper"></span></span>{t('cust.venue')} · Fexpocruz</li>
+        {customers.length > 0 && <li class="flex items-center gap-3"><span class="grid size-5 place-items-center"><span class="size-3 rounded-full bg-achiote ring-2 ring-paper"></span></span><span><span class="num">{customers.length}</span> {t('cust.clients')}</span></li>}
+      </ul>
+      <WaButton intent="general" lang={lang} variant="ghost" size="sm" class="mt-10">{t('cust.join')}</WaButton>
+    </div>
+    <GeneticsMap customers={customers} lang={lang} labels={{ ranch: 'Hacienda Pesquería', venue: 'Santa Cruz' }} />
+  </div>
+  {stories.length > 0 && (
+    <div class="container-x pb-24 lg:pb-32">
+      <ul class="grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+        {stories.map((c) => (
+          <li class="flex flex-col border-t-2 border-ink pt-6">
+            {c.photo && hasPhoto(c.photo) && <Photo src={c.photo} alt={c.ranch ?? c.name} widths={[480, 720]} sizes="(min-width:1024px) 30vw, 100vw" class="mb-6 aspect-[4/3] w-full rounded-[2px] object-cover" />}
+            <blockquote class="font-display text-2xl leading-snug">“{c.result![lang]}”</blockquote>
+            <p class="mt-5 font-semibold">{c.name}{c.ranch && <span class="font-normal text-ink-soft"> · {c.ranch}</span>}</p>
+            <p class="text-sm text-ink-soft">{[c.place, c.region, c.country].filter(Boolean).join(', ')}{c.genetics && ` · ${c.genetics[lang]}`}</p>
+            {c.video && <a href={c.video} target="_blank" rel="noopener" class="link-line mt-4 inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold"><Icon name="play" class="size-4" />{t('cust.watch')}</a>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+</section>

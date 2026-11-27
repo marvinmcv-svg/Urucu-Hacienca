@@ -1,0 +1,72 @@
+---
+// "Where Urucú genetics are working": Bolivia and its neighbours, Hacienda Pesquería, the auction venue in
+// Santa Cruz, and every customer from the content sheet. Drawn on the server as a single SVG (no map library in the browser).
+import { geoMercator, geoPath } from 'd3-geo';
+import { feature } from 'topojson-client';
+import world from 'world-atlas/countries-50m.json';
+import type { Topology, GeometryCollection } from 'topojson-specification';
+import type { Feature, Geometry } from 'geojson';
+import { regionCentres, type Customer } from '../data/customers';
+import type { Locale } from '../i18n/ui';
+interface Props { customers: Customer[]; lang: Locale; labels: { ranch: string; venue: string } }
+const { customers, lang, labels } = Astro.props;
+
+const W = 640, H = 620;
+// Country ids (ISO 3166 numeric): Bolivia and the neighbours that show in the frame.
+const BOLIVIA = '068', NEIGHBOURS = new Set(['076', '600', '032', '604', '152']);
+const topo = world as unknown as Topology<{ countries: GeometryCollection<{ name: string }> }>;
+const countries = (feature(topo, topo.objects.countries) as unknown as { features: Feature<Geometry, { name: string }>[] }).features
+  .filter((f) => f.id === BOLIVIA || NEIGHBOURS.has(String(f.id)));
+const bolivia = countries.find((f) => f.id === BOLIVIA)!;
+// Frame on Bolivia plus a margin towards Brazil and Paraguay, where buyers also come from.
+const frame: Feature = { type: 'Feature', properties: {}, geometry: { type: 'MultiPoint', coordinates: [[-69.8, -9.4], [-55.2, -9.4], [-55.2, -23.2], [-69.8, -23.2]] } };
+const projection = geoMercator().fitExtent([[12, 12], [W - 12, H - 12]], frame);
+const path = geoPath(projection);
+const xy = (lat: number, lng: number) => projection([lng, lat]) ?? [0, 0];
+
+const plain = (s?: string) => (s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+const located = customers
+  .map((c) => {
+    const at = c.lat !== undefined && c.lng !== undefined ? [c.lat, c.lng] : regionCentres[plain(c.region)];
+    return at ? { c, p: xy(at[0], at[1]) } : undefined;
+  })
+  .filter((x): x is { c: Customer; p: [number, number] } => !!x);
+const ranch = xy(-16.36, -58.4); // Hacienda Pesquería, San Matías
+const venue = xy(-17.78, -63.18); // Fexpocruz, Santa Cruz de la Sierra
+const names: Record<string, string> = { '068': 'Bolivia', '076': lang === 'en' ? 'Brazil' : 'Brasil', '600': 'Paraguay', '032': 'Argentina', '604': lang === 'en' ? 'Peru' : 'Perú', '152': 'Chile' };
+const labelAt: Record<string, [number, number]> = { '068': [-16.6, -65.4], '076': [-12.0, -57.2], '600': [-22.4, -58.0], '604': [-12.6, -69.3] };
+---
+<figure class="gmap">
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="gmap-title" class="block h-auto w-full">
+    <title id="gmap-title">{labels.ranch} · {labels.venue}{located.length ? ` · ${located.map(({ c }) => c.place).join(', ')}` : ''}</title>
+    <defs>
+      <clipPath id="gmap-frame"><rect width={W} height={H} rx="4" /></clipPath>
+    </defs>
+    <g clip-path="url(#gmap-frame)">
+      <rect width={W} height={H} class="gm-sea" />
+      {countries.filter((f) => f.id !== BOLIVIA).map((f) => <path d={path(f) ?? ''} class="gm-land" />)}
+      <path d={path(bolivia) ?? ''} class="gm-bolivia" />
+      {Object.entries(labelAt).map(([id, [lat, lng]]) => { const [x, y] = xy(lat, lng); return <text x={x} y={y} class:list={['gm-country', id === BOLIVIA && 'gm-country-bo']} text-anchor="middle">{names[id]}</text>; })}
+      {located.map(({ c, p: [x, y] }) => (
+        <g class="gm-client"><circle cx={x} cy={y} r="7" /><title>{[c.ranch, c.place].filter(Boolean).join(' · ')}</title></g>
+      ))}
+      <g class="gm-venue"><rect x={venue[0] - 7} y={venue[1] - 7} width="14" height="14" transform={`rotate(45 ${venue[0]} ${venue[1]})`} /><text x={venue[0] + 14} y={venue[1] + 5}>{labels.venue}</text></g>
+      <g class="gm-ranch"><circle cx={ranch[0]} cy={ranch[1]} r="16" class="gm-ranch-halo" /><circle cx={ranch[0]} cy={ranch[1]} r="9" /><text x={ranch[0] + 20} y={ranch[1] - 6}>{labels.ranch.split(' ').map((w, i) => <tspan x={ranch[0] + 20} dy={i ? 18 : 0}>{w}</tspan>)}</text></g>
+    </g>
+  </svg>
+</figure>
+
+<style>
+  .gm-sea { fill: var(--color-paper); }
+  .gm-land { fill: color-mix(in srgb, var(--color-paper-deep) 70%, var(--color-paper)); stroke: color-mix(in srgb, var(--color-ink) 22%, transparent); stroke-width: .8; }
+  .gm-bolivia { fill: color-mix(in srgb, var(--color-dust) 45%, var(--color-paper)); stroke: var(--color-ink); stroke-width: 1.2; }
+  .gm-country { font-family: var(--font-sans); font-stretch: 78%; font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; fill: color-mix(in srgb, var(--color-ink) 45%, transparent); }
+  .gm-country-bo { font-size: 17px; fill: color-mix(in srgb, var(--color-ink) 70%, transparent); }
+  .gm-client circle { fill: var(--color-achiote); stroke: var(--color-paper); stroke-width: 2; }
+  .gm-venue rect { fill: var(--color-ink); stroke: var(--color-paper); stroke-width: 2; }
+  .gm-ranch circle { fill: var(--color-achiote); stroke: var(--color-paper); stroke-width: 2.5; }
+  .gm-ranch .gm-ranch-halo { fill: color-mix(in srgb, var(--color-achiote) 25%, transparent); stroke: none; transform-box: fill-box; transform-origin: center; animation: gm-pulse 2.6s ease-out infinite; }
+  .gm-venue text, .gm-ranch text { font-family: var(--font-sans); font-size: 15px; font-weight: 600; fill: var(--color-ink); paint-order: stroke; stroke: var(--color-paper); stroke-width: 4px; stroke-linejoin: round; }
+  @keyframes gm-pulse { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .gm-ranch .gm-ranch-halo { animation: none; } }
+</style>
