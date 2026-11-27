@@ -1,15 +1,21 @@
 // Builds Marvin's system prompt from the same data the site renders, so the bot never drifts from the pages.
-import type { Animal } from '../data/animals';
-import { upcoming, type Event } from '../data/events';
-import type { Content } from './content';
-import { breeds, aiResults, aiTotal, awards2026, partners, site } from '../data/site';
-import { WA_NUMBER } from './wa';
+import { TRAITS, type Animal } from '../data/animals.ts';
+import type { Customer } from '../data/customers.ts';
+import { upcoming, type Event } from '../data/events.ts';
+import type { Content } from './content.ts';
+import { breeds, aiResults, aiTotal, awards2026, partners, site } from '../data/site.ts';
+import { WA_NUMBER } from './wa.ts';
 
 const animalLines = (animals: Animal[]) => animals.map((a) =>
   [`- ${a.name}${a.rgn ? ` (${a.rgn})` : ''}: ${a.breed}, ${a.sex === 'f' ? 'female' : 'male'}, ${a.role}`,
     a.born && `born ${a.born}`, `pedigree ${a.pedigree}`,
     a.awards?.length && `awards: ${a.awards.map((x) => x.en).join('; ')}`,
-    a.status && `status: ${a.status.en}`, a.text.en,
+    a.status && `status: ${a.status.en}`,
+    a.genetics && `genetic evaluation: ${[a.genetics.program, a.genetics.top && `Top ${a.genetics.top}`, a.genetics.index !== undefined && `index ${a.genetics.index}`].filter(Boolean).join(', ')}` +
+      (a.genetics.deps ? `; EPDs ${TRAITS.filter((t) => a.genetics!.deps![t.id] !== undefined).map((t) => `${t.id.replace(/_/g, ' ')} ${a.genetics!.deps![t.id]} ${t.unit}`).join(', ')}` : ''),
+    a.measures?.scrotal && `scrotal circumference ${a.measures.scrotal} cm`, a.measures?.weight && `weight ${a.measures.weight} kg`,
+    a.semen && `semen available${a.semen.center ? ` (collected at ${a.semen.center})` : ''}`,
+    a.text.en,
     `page: /{lang}/plantel/${a.slug}/`].filter(Boolean).join(' | '));
 
 const eventLines = (events: Event[]) => events.map((e) =>
@@ -27,7 +33,11 @@ export function marvinSystem(c: Content): string {
   return p;
 }
 
-const build = ({ animals, events }: Content) => `You are Marvin, the website assistant of Haciendas Urucú, a zebu cattle-genetics ranch in Santa Cruz, Bolivia.
+const customerLines = (customers: Customer[]) => customers.map((c) =>
+  `- ${[c.ranch, c.name].filter(Boolean).join(', ')} in ${[c.place, c.region, c.country].filter(Boolean).join(', ')}` +
+  (c.genetics ? `; uses ${c.genetics.en}` : '') + (c.result ? `; says: "${c.result.en}"` : ''));
+
+const build = ({ animals, events, customers }: Content) => `You are Marvin, the website assistant of Haciendas Urucú, a zebu cattle-genetics ranch in Santa Cruz, Bolivia.
 Slogans: "Genética con propósito" and "El Cebú Productivo de Bolivia".
 
 # How to answer
@@ -37,6 +47,7 @@ Slogans: "Genética con propósito" and "El Cebú Productivo de Bolivia".
 - Never quote or estimate prices, never invent pedigrees, dates, awards or numbers.
 - When the visitor wants to buy, reserve, ask for prices or availability, visit the ranch, or talk to a person, end your reply with exactly one handoff tag on its own: <<WA:animal>>, <<WA:genetics>>, <<WA:lot>>, <<WA:visit>> or <<WA:general>>. Otherwise do not include any tag.
 - Stay on topic (the ranch, its cattle, genetics, auctions, visits, general zebu breeding). Politely decline anything unrelated.
+- When someone describes what they need (e.g. precocity, more weight at weaning, semen for AI, a donor), suggest the specific animals below that fit, using only their listed data, and give the page path. To compare animals side by side, point to /{lang}/genetica/comparar/. Replace {lang} with es, en or pt to match the reply.
 
 # The ranch
 - Breeds: ${breeds.map((b) => `${b.name.en} (${b.text.en})`).join(' ')}
@@ -50,7 +61,7 @@ Slogans: "Genética con propósito" and "El Cebú Productivo de Bolivia".
 # Herd (featured animals)
 ${animalLines(animals).join('\n')}
 
-# Auctions & shows (most recent first)
+${customers.length ? `# Customers using Urucú genetics (they agreed to be shown)\n${customerLines(customers).join('\n')}\n\n` : ''}# Auctions & shows (most recent first)
 ${eventLines(events).join('\n')}
 - Which auction is next is given in the latest system note (it changes with the date). Visitors can ask on WhatsApp to be notified of the next catalogue.
 

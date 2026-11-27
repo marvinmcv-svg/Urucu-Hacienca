@@ -30,11 +30,17 @@ Marvin needs `ANTHROPIC_API_KEY` in your environment. See `.env.example`. Withou
 Edit a data file, and the pages **and Marvin's knowledge** update together on the next deploy.
 
 ## Updating animals and auctions (Google Sheet)
-The live site reads animals, auctions and lots from the Google Sheet **"Haciendas Urucú · Contenido del sitio web"** (tabs *Animales*, *Remates*, *Lotes*; instructions for the team are in its first tab).
+The live site reads animals (including genetic evaluations), auctions, lots and customers from the Google Sheet **"Haciendas Urucú · Contenido del sitio web"** (tabs *Animales*, *Remates*, *Lotes*, *Clientes*; instructions for the team are in its first tab).
 - Set `CONTENT_SHEET_ID` in Vercel to the sheet's ID, and share the sheet as *Anyone with the link: Viewer* (it holds only public content).
 - Pages that show animals and auctions are rendered on request and cached for 10 minutes, and the sheet is re-read every 5, so edits appear within about 15 minutes without a deploy.
 - If the variable is missing or the sheet can't be read, the site uses `src/data/animals.ts` and `src/data/events.ts`. Keep those roughly in step as a backup.
 - Photos in the sheet can be a Google Drive link (shared with anyone with the link) or the name of a photo in `src/assets/photos`.
+
+## Genetics, customers and field mode
+- **Genetic evaluation**: per animal, the programme, index, Top %, DEPs, scrotal circumference, weight and semen availability (sheet columns in red). Shown on the animal page; animals can be compared at `/es/genetica/comparar/`.
+- **Customers**: the *Clientes* tab feeds the map and testimonials on Nosotros (and the home page once a customer has a quote). Only add customers who agreed to appear.
+- **Pen cards**: `/es/plantel/<slug>/ficha/` and `/es/remates/<slug>/fichas/` print A6 cards with a QR code to the animal page. Reprint them if the domain changes.
+- **Offline**: `public/sw.js` keeps visited pages and images on the phone; "Guardar para ver sin señal" on an auction page saves the whole catalogue. Bump `VERSION` in `sw.js` if its caching rules change.
 
 ## "Avísenme" auction alerts
 Buyers leave their name, WhatsApp and breeds of interest on the home page, the Remates list and every auction page. Sign-ups go to the **private** sheet "Haciendas Urucú · Avísenme (privado)":
