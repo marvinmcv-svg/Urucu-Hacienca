@@ -57,18 +57,28 @@ const strings = {
     </ul>
   </section>
 
-  <div class="flex items-center gap-3">
-    <button type="button" id="marvin-btn" aria-expanded="false" aria-controls="marvin-panel"
-      class="flex h-14 items-center gap-2.5 rounded-full bg-[#0a0a0a] pl-1.5 pr-4 text-sm font-semibold text-paper shadow-[0_10px_30px_-8px_rgb(20_28_23/0.5)] ring-1 ring-paper/15 transition-colors hover:bg-ink-2">
-      <MarvinBull class="size-11 shrink-0" />
-      <span class="hidden sm:inline">{t('marvin.open')}</span><span class="sm:hidden">Marvin</span>
+  <!-- Two round bubbles, Marvin stacked on top of WhatsApp. The label shows only as a tooltip on hover. -->
+  <div class="flex flex-col items-end gap-3">
+    <button type="button" id="marvin-btn" aria-expanded="false" aria-controls="marvin-panel" aria-label={t('marvin.open')}
+      class="dock-bubble group relative grid size-13 place-items-center rounded-full bg-[#0a0a0a] shadow-[0_10px_30px_-8px_rgb(20_28_23/0.6)] ring-1 ring-paper/15 transition-transform duration-300 hover:scale-105 sm:size-14">
+      <MarvinBull class="size-11 sm:size-12" />
+      <span class="dock-tip" aria-hidden="true">{t('marvin.open')}</span>
     </button>
     <button type="button" id="wa-btn" aria-expanded="false" aria-controls="wa-menu" aria-label={t('cta.whatsapp')}
-      class="grid size-13 place-items-center rounded-full bg-wa-dark text-white shadow-[0_10px_30px_-8px_rgb(15_122_65/0.6)] transition-transform duration-300 hover:scale-105 sm:size-14">
+      class="dock-bubble group relative grid size-13 place-items-center rounded-full bg-wa-dark text-white shadow-[0_10px_30px_-8px_rgb(15_122_65/0.6)] transition-transform duration-300 hover:scale-105 sm:size-14">
       <Icon name="whatsapp" class="size-6 sm:size-7" />
+      <span class="dock-tip" aria-hidden="true">WhatsApp</span>
     </button>
   </div>
 </div>
+
+<style>
+  .dock-tip { position: absolute; right: calc(100% + .75rem); top: 50%; translate: 6px -50%; white-space: nowrap; pointer-events: none;
+    border-radius: 3px; background: var(--color-ink); color: var(--color-paper); padding: .4rem .7rem; font-size: .8125rem; font-weight: 600;
+    opacity: 0; transition: opacity .2s, translate .3s var(--ease-out-expo); box-shadow: 0 8px 20px -8px rgb(0 0 0 / .4); }
+  @media (hover: hover) { .dock-bubble:hover .dock-tip, .dock-bubble:focus-visible .dock-tip { opacity: 1; translate: 0 -50%; } }
+  .dock-bubble[aria-expanded="true"] .dock-tip { opacity: 0 !important; }
+</style>
 
 <script>
   import { waLink, intents, type Intent } from '../lib/wa';

@@ -9,6 +9,7 @@ import { getContent } from '../../../lib/content';
 import { upcoming, past, later } from '../../../data/events';
 import FreshEvents from '../../../components/FreshEvents.astro';
 import AlertSignup from '../../../components/AlertSignup.astro';
+import RingProof from '../../../components/RingProof.astro';
 import { site } from '../../../data/site';
 import { posterSrc, videoSrc } from '../../../lib/media';
 
@@ -33,11 +34,11 @@ const eventLd = [...next, ...recent.filter((e) => e.kind === 'auction')].filter(
   organizer: { '@type': 'Organization', name: 'Haciendas Urucú', url: new URL(`/${lang}/`, Astro.site).href },
 }));
 ---
-<Base lang={lang} title={t('auctions.title')} description={t('auctions.lead')} jsonLd={eventLd}>
-  <PageHero label={t('auctions.eyebrow')} title={t('auctions.title')} lead={t('auctions.lead')} />
+<Base lang={lang} title={t('auctions.title')} description={t('auctions.lead')} jsonLd={eventLd} overlay>
+  <PageHero label={t('auctions.eyebrow')} title={t('auctions.title')} lead={t('auctions.lead')} image="2258-camparino-reservada" position="50% 35%" />
 
-  <section class="container-x">
-    <div class="on-ink relative overflow-hidden rounded-[2px] bg-ink text-paper" data-next>
+  <section class="container-x mt-12 lg:mt-16">
+    <div class="on-ink relative overflow-hidden rounded-[3px] bg-ink text-paper shadow-[0_40px_80px_-40px_rgb(20_28_23/0.7)] ring-1 ring-paper/10" data-next data-reveal>
       {next.map((e, i) => (
         <div data-at={e.date} hidden={i > 0} class="grid gap-10 p-7 sm:p-12 lg:grid-cols-[1fr_auto] lg:items-end lg:p-16">
           <div>
@@ -63,13 +64,13 @@ const eventLd = [...next, ...recent.filter((e) => e.kind === 'auction')].filter(
     </div>
   </section>
 
-  <div class="mt-16 lg:mt-24"><AlertSignup lang={lang} /></div>
+  <div class="mt-16 lg:mt-24"><RingProof lang={lang} /></div>
 
   <section class="container-x py-24 lg:py-36">
     <SectionHead title={t('auctions.past')} size="md" />
     <ol class="mt-12 border-t border-ink/25">
       {[...pending, ...recent].map((e) => (
-        <li data-past-at={e.date} hidden={pending.includes(e)} class="grid gap-5 border-b border-ink/15 py-9 md:grid-cols-[11rem_1fr_auto] md:gap-10">
+        <li data-past-at={e.date} hidden={pending.includes(e)} class="group/ev grid gap-5 border-b border-ink/15 py-9 transition-colors md:grid-cols-[11rem_1fr_auto] md:gap-10" data-reveal>
           <p class="label num pt-2 text-achiote">{date(e.date)}</p>
           <div>
             <h3 class="text-3xl leading-tight">{e.kind === 'auction' ? <a href={href(lang, `remates/${e.slug}/`)} class="hover:text-achiote hover:underline decoration-1 underline-offset-[0.12em]">{e.name}</a> : e.name}</h3>
@@ -85,7 +86,7 @@ const eventLd = [...next, ...recent.filter((e) => e.kind === 'auction')].filter(
             )}
           </div>
           {e.video && (
-            <a href={videoSrc(e.video)} target="_blank" rel="noopener" class="group relative block w-32 overflow-hidden rounded-[2px] bg-ink" aria-label={`${t('video.play')}: ${e.name}`}>
+            <a href={videoSrc(e.video)} target="_blank" rel="noopener" class="group relative block w-40 overflow-hidden rounded-[3px] bg-ink shadow-[0_20px_40px_-24px_rgb(20_28_23/0.6)] md:w-44" aria-label={`${t('video.play')}: ${e.name}`}>
               <img src={posterSrc(e.video)} alt="" loading="lazy" class="aspect-[3/4] w-full object-cover opacity-90 transition-transform duration-700 group-hover:scale-105" />
               <span aria-hidden="true" class="absolute inset-0 grid place-items-center"><span class="grid size-11 place-items-center rounded-full bg-paper/95 text-ink"><Icon name="play" class="ml-0.5 size-4" /></span></span>
             </a>
@@ -94,5 +95,6 @@ const eventLd = [...next, ...recent.filter((e) => e.kind === 'auction')].filter(
       ))}
     </ol>
   </section>
+  <AlertSignup lang={lang} />
   <FreshEvents />
 </Base>

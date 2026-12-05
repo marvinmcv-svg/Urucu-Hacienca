@@ -9,6 +9,8 @@ import { isLocale, useT, type Locale } from '../../../i18n/ui';
 import { getContent } from '../../../lib/content';
 import { partners } from '../../../data/site';
 import { photo } from '../../../lib/media';
+import { Image } from 'astro:assets';
+import { about } from '../../../data/story';
 
 // Rendered on request (and cached) so customers come fresh from the content sheet.
 export const prerender = false;
@@ -21,16 +23,57 @@ const values = [1, 2, 3, 4] as const;
 <Base lang={lang} title={t('about.eyebrow')} description={t('about.lead')} image={photo('campo-futuro')} overlay>
   <PageHero label={t('about.eyebrow')} title={t('about.title')} lead={t('about.lead')} image="campo-futuro" position="50% 65%" />
 
-  <section class="container-x grid gap-16 py-24 lg:grid-cols-2 lg:gap-24 lg:py-36">
-    <SectionHead title={t('about.story.title')} lead={t('about.story.body')} />
-    <dl class="border-t border-ink/25 lg:mt-3">
-      {values.map((n) => (
-        <div class="grid gap-2 border-b border-ink/15 py-6 sm:grid-cols-[12rem_1fr] sm:gap-8">
-          <dt class="font-display text-2xl italic leading-tight">{t(`about.values.${n}`)}</dt>
-          <dd class="leading-relaxed text-ink-soft">{t(`about.values.${n}d`)}</dd>
-        </div>
+  <!-- Story: words on one side, a parallax collage of the ranch on the other -->
+  <section class="container-x grid items-center gap-16 py-24 lg:grid-cols-[1fr_1.1fr] lg:gap-24 lg:py-36">
+    <div>
+      <p class="label text-achiote" data-reveal>{t('about.story.title')}</p>
+      <p class="mt-6 font-display text-[2rem] leading-[1.15] sm:text-[2.6rem]" data-reveal data-delay="100">{about.storyLead[lang]}</p>
+      <p class="mt-8 max-w-xl text-lg leading-relaxed text-ink-soft" data-reveal data-delay="200">{t('about.story.body')}</p>
+      <blockquote class="mt-10 border-l-2 border-achiote pl-6" data-reveal data-delay="300">
+        <p class="font-display text-xl italic leading-snug">“{about.quote[lang]}”</p>
+        <footer class="label mt-3 text-ink-soft">@haciendasurucu</footer>
+      </blockquote>
+    </div>
+    <div class="ab-collage relative h-[26rem] sm:h-[38rem]" aria-hidden="true">
+      <div class="absolute left-0 top-0 w-[88%] sm:w-[72%] overflow-hidden rounded-[3px] shadow-[0_30px_60px_-30px_rgb(20_28_23/0.5)]" data-reveal="clip">
+        <div data-parallax="-0.04"><Image src={photo('nelore-safra')} alt="" widths={[500, 800, 1100]} sizes="(min-width:1024px) 35vw, 70vw" class="aspect-[4/3] w-full scale-[1.2] object-cover" /></div>
+      </div>
+      <div class="absolute bottom-0 right-0 w-[52%] sm:w-[52%] overflow-hidden rounded-[3px] ring-8 ring-paper shadow-[0_30px_60px_-30px_rgb(20_28_23/0.5)]" data-reveal="clip" data-delay="200">
+        <div data-parallax="0.05"><Image src={photo('otima-fiv')} alt="" widths={[400, 700]} sizes="(min-width:1024px) 25vw, 50vw" class="aspect-[4/5] w-full scale-[1.2] object-cover" /></div>
+      </div>
+      <div class="absolute bottom-[4%] left-[4%] w-[40%] sm:bottom-[12%] sm:left-[8%] sm:w-[34%] overflow-hidden rounded-[3px] ring-8 ring-paper shadow-[0_30px_60px_-30px_rgb(20_28_23/0.5)]" data-reveal="clip" data-delay="400">
+        <div data-parallax="0.06"><Image src={photo('visita-pesqueria')} alt="" widths={[300, 500]} sizes="20vw" class="aspect-square w-full scale-[1.2] object-cover" /></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Full-bleed band: the land itself -->
+  <section class="on-ink relative isolate flex min-h-[70svh] items-end overflow-hidden bg-ink text-paper">
+    <div class="absolute inset-x-0 -inset-y-[20%] -z-10" data-parallax="0.1">
+      <Image src={photo('pesqueria-campo')} alt={about.band[lang]} widths={[800, 1400, 2200]} sizes="100vw" class="size-full object-cover object-[50%_60%]" />
+    </div>
+    <div class="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(12_16_13/0.85),rgb(12_16_13/0.1)_60%)]"></div>
+    <div class="container-x pb-14 lg:pb-20">
+      <p class="max-w-4xl font-display text-[2.2rem] leading-[1.08] sm:text-6xl lg:text-7xl" data-reveal>{about.band[lang]}</p>
+      <p class="label mt-6 text-dust" data-reveal data-delay="150">Hacienda Pesquería · San Matías</p>
+    </div>
+  </section>
+
+  <!-- Values: four photo cards -->
+  <section class="container-x py-24 lg:py-36">
+    <h2 class="max-w-3xl text-[2.4rem] leading-[1.02] sm:text-5xl lg:text-[4.25rem]" data-reveal>{about.valuesTitle[lang]}</h2>
+    <ul class="mt-14 grid gap-5 sm:grid-cols-2 lg:mt-20 lg:grid-cols-4" data-stagger="120">
+      {values.map((n, i) => (
+        <li class="group relative isolate flex aspect-[3/4] flex-col justify-end overflow-hidden rounded-[3px] bg-ink p-6 text-paper">
+          <Image src={photo(about.valuePhotos[i])} alt="" widths={[400, 700]} sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 100vw" class="absolute inset-0 -z-10 size-full object-cover transition-transform duration-[1.6s] ease-[var(--ease-out-expo)] group-hover:scale-110" />
+          <div class="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(12_16_13/0.95),rgb(12_16_13/0.3)_55%,rgb(12_16_13/0.15)_75%,rgb(12_16_13/0.55))] transition-opacity duration-700"></div>
+          <span class="num absolute left-6 top-5 font-display text-5xl text-paper/85">0{n}</span>
+          <h3 class="text-[1.9rem] leading-[1.05]">{t(`about.values.${n}`)}</h3>
+          <p class="mt-3 leading-snug text-paper/80">{t(`about.values.${n}d`)}</p>
+          <span class="mt-5 block h-px w-10 bg-ember transition-all duration-700 group-hover:w-full"></span>
+        </li>
       ))}
-    </dl>
+    </ul>
   </section>
 
   <section class="on-ink bg-ink py-24 text-paper lg:py-36">
@@ -48,14 +91,56 @@ const values = [1, 2, 3, 4] as const;
     <VideoPlayer id="rusticidad-explica" title={`${t('gallery.explains')}: ${t('about.values.1')}`} class="mx-auto w-full max-w-sm" />
   </section>
 
+  <!-- 2026, month by month: a line that draws itself as you scroll -->
+  <section class="on-ink bg-ink py-24 text-paper lg:py-36">
+    <div class="container-x">
+      <div class="grid gap-6 lg:grid-cols-[1fr_minmax(0,28rem)] lg:items-end">
+        <h2 class="text-[2.4rem] leading-[1.02] sm:text-5xl lg:text-[4.25rem]" data-reveal>{about.yearTitle[lang]}</h2>
+        <p class="text-lg leading-relaxed text-paper/75" data-reveal data-delay="150">{about.yearLead[lang]}</p>
+      </div>
+      <ol class="tl relative mt-16 lg:mt-24">
+        <span class="tl-line absolute bottom-0 left-[0.4rem] top-0 w-px bg-paper/15 lg:left-1/2" aria-hidden="true"><span class="tl-fill block h-full origin-top bg-ember"></span></span>
+        {about.year.map((e, i) => (
+          <li class="tl-item relative grid gap-6 pb-16 pl-10 last:pb-0 lg:grid-cols-2 lg:gap-20 lg:pl-0">
+            <span class="absolute left-0 top-2 size-[0.85rem] rounded-full border-2 border-ember bg-ink lg:left-1/2 lg:-translate-x-1/2" aria-hidden="true"></span>
+            <div class:list={['w-full overflow-hidden rounded-[3px] lg:max-w-md', i % 2 === 0 ? 'lg:ml-auto' : 'lg:order-2']} data-reveal="clip">
+              {e.photo
+                ? <Image src={photo(e.photo)} alt={e.title[lang]} widths={[400, 700]} sizes="(min-width:1024px) 28rem, 100vw" class="aspect-[4/3] w-full object-cover transition-transform duration-[1.4s] hover:scale-105" />
+                : <img src={`/media/poster/${e.poster}.jpg`} alt={e.title[lang]} loading="lazy" class="aspect-[4/3] w-full object-cover object-[50%_30%] transition-transform duration-[1.4s] hover:scale-105" />}
+            </div>
+            <div class:list={['self-center', i % 2 === 1 && 'lg:text-right lg:[&>p:last-child]:ml-auto']} data-reveal data-delay="150">
+              <p class="label text-ember">{e.m[lang]} 2026</p>
+              <h3 class="mt-3 text-3xl leading-tight lg:text-4xl">{e.title[lang]}</h3>
+              <p class="mt-3 max-w-md leading-relaxed text-paper/70">{e.text[lang]}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
   <CustomerResults customers={customers} lang={lang} />
 
-  <section class="border-t border-ink/15 bg-paper-deep/50">
-    <div class="container-x grid gap-12 py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-24 lg:py-28">
-      <SectionHead title={t('about.partners.title')} lead={t('about.partners.body')} size="md" />
-      <ul class="self-center border-t border-ink/25">
-        {partners.map((p) => <li class="border-b border-ink/15 py-4 font-display text-3xl leading-tight lg:text-4xl">{p}</li>)}
+  <section class="overflow-hidden border-t border-ink/15 bg-paper-deep/50 py-16 lg:py-24">
+    <div class="container-x"><SectionHead title={t('about.partners.title')} lead={t('about.partners.body')} size="md" /></div>
+    <div class="mt-12 border-y border-ink/15 py-6" aria-label={t('about.partners.title')}>
+      <ul class="marquee">
+        {[...partners, ...partners, ...partners, ...partners].map((p, i) => <li class="flex shrink-0 items-center gap-10 pr-10 font-display text-4xl leading-none lg:text-6xl" aria-hidden={i >= partners.length ? 'true' : undefined}>{p}<span class="text-2xl text-achiote">✦</span></li>)}
       </ul>
     </div>
   </section>
 </Base>
+
+<script>
+  // The timeline's line fills as you scroll through it.
+  const tl = document.querySelector<HTMLElement>('.tl'), fill = document.querySelector<HTMLElement>('.tl-fill');
+  if (tl && fill) {
+    const draw = () => {
+      const r = tl.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (innerHeight * 0.6 - r.top) / r.height));
+      fill.style.transform = `scaleY(${p})`;
+    };
+    addEventListener('scroll', () => requestAnimationFrame(draw), { passive: true });
+    draw();
+  }
+</script>

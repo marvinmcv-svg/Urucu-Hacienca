@@ -1,0 +1,102 @@
+---
+// Genetics page: "What we offer". Four tall cards, each with its own photo or film.
+// Hover (desktop): the film plays, the picture leans toward the pointer and the description rises.
+// Phones: a swipeable row of cards.
+import { Image } from 'astro:assets';
+import WaButton from './WaButton.astro';
+import { useT, type Locale } from '../i18n/ui';
+import { offers, offersLead } from '../data/story';
+import { photo } from '../lib/media';
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const t = useT(lang);
+---
+<section class="offers on-ink overflow-hidden bg-ink py-24 text-paper lg:py-36">
+  <div class="container-x">
+    <div class="grid gap-6 lg:grid-cols-[1fr_minmax(0,28rem)] lg:items-end">
+      <h2 class="text-[2.6rem] leading-[1.02] sm:text-6xl lg:text-[5rem]" data-reveal>{t('genetics.programs.title')}</h2>
+      <p class="text-lg leading-relaxed text-paper/75" data-reveal data-delay="150">{offersLead[lang]}</p>
+    </div>
+  </div>
+  <ul class="of-row container-x mt-14 lg:mt-20" data-stagger="130">
+    {offers.map((o, i) => (
+      <li class="of-card group">
+        <div class="of-inner relative isolate h-full overflow-hidden rounded-[4px] bg-ink-2">
+          <div class="of-media absolute inset-0 -z-10">
+            {'film' in o
+              ? <video muted playsinline loop preload="none" poster={`/media/film/${o.film}.jpg`} class="size-full object-cover" aria-hidden="true"><source src={`/media/film/${o.film}.mp4`} type="video/mp4" /></video>
+              : <Image src={photo(o.photo)} alt="" widths={[400, 700]} sizes="(min-width:1024px) 25vw, 80vw" class="size-full object-cover" />}
+          </div>
+          <div class="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(12_16_13/0.96)_0%,rgb(12_16_13/0.7)_38%,rgb(12_16_13/0.05)_70%,rgb(12_16_13/0.45)_100%)]"></div>
+          <span class="of-frame pointer-events-none absolute inset-3 rounded-[2px] border border-paper/25" aria-hidden="true"></span>
+
+          <div class="flex h-full flex-col p-7 lg:p-8">
+            <div class="flex items-center justify-between">
+              <span class="num font-display text-5xl leading-none text-paper/90">0{i + 1}</span>
+              <span class="label rounded-full bg-paper/12 px-3 py-1 text-[0.6875rem] text-paper backdrop-blur-sm">{o.tag[lang]}</span>
+            </div>
+            <div class="mt-auto">
+              <span class="block h-px w-10 bg-ember transition-all duration-700 ease-[var(--ease-out-expo)] group-hover:w-20"></span>
+              <h3 class="mt-5 text-[2.1rem] leading-[1.05]">{t(o.title)}</h3>
+              <div class="of-more">
+                <div class="min-h-0 overflow-hidden">
+                  <p class="pt-3 leading-relaxed text-paper/80">{t(o.desc)}</p>
+                  <WaButton intent={o.intent} lang={lang} variant="paper" size="sm" class="mt-6">{t('cta.whatsapp')}</WaButton>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  /* Phones and tablets: a swipeable row; the next card peeks in. */
+  .of-row { display: grid; grid-auto-flow: column; grid-auto-columns: min(80%, 22rem); gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .5rem; scrollbar-width: none; }
+  .of-row::-webkit-scrollbar { display: none; }
+  .of-card { scroll-snap-align: start; aspect-ratio: 3 / 4.4; perspective: 1000px; min-width: 0; }
+  .of-inner { transition: transform .8s var(--ease-out-expo), box-shadow .8s var(--ease-out-expo); transform-style: preserve-3d; }
+  .of-media { transition: transform 1.6s var(--ease-out-expo); }
+  .of-frame { transition: inset .8s var(--ease-out-expo), border-color .8s; }
+  .of-more { display: grid; grid-template-rows: 1fr; }
+
+  @media (min-width: 64rem) {
+    .of-row { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; gap: 1.25rem; }
+    .of-card { aspect-ratio: 3 / 4.6; }
+    /* Cards sit at staggered heights, like a fanned hand. */
+    .of-card:nth-child(even) { margin-top: 3.5rem; }
+    .of-more { grid-template-rows: 0fr; transition: grid-template-rows .7s var(--ease-out-expo); }
+    .of-card:hover .of-more, .of-card:focus-within .of-more { grid-template-rows: 1fr; }
+    .of-card:hover .of-inner { box-shadow: 0 40px 80px -30px rgb(0 0 0 / .8); }
+    .of-card:hover .of-media { transform: scale(1.08); }
+    .of-card:hover .of-frame { inset: 0; border-color: rgb(232 131 92 / .6); }
+  }
+  @media (prefers-reduced-motion: reduce) { .of-inner, .of-media, .of-frame, .of-more { transition: none; } }
+</style>
+
+<script>
+  import { want } from '../lib/film';
+  const cards = document.querySelectorAll<HTMLElement>('.of-card');
+  const fine = matchMedia('(hover: hover) and (min-width: 64rem)');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cards.forEach((card) => {
+    const inner = card.querySelector<HTMLElement>('.of-inner')!;
+    const v = card.querySelector('video');
+    card.addEventListener('mouseenter', () => v && want(v, true));
+    card.addEventListener('mouseleave', () => { if (v) want(v, false); inner.style.transform = ''; });
+    // A slight lean toward the pointer.
+    card.addEventListener('mousemove', (e) => {
+      if (!fine.matches || still) return;
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      inner.style.transform = `rotateY(${x * 7}deg) rotateX(${-y * 7}deg) translateY(-6px)`;
+    });
+  });
+  // Touch screens: a card's film plays while it is mostly on screen.
+  if (!fine.matches) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { const v = e.target.querySelector('video'); if (v) want(v, e.intersectionRatio > 0.6); }), { threshold: [0, 0.6] });
+    cards.forEach((c) => io.observe(c));
+  }
+</script>

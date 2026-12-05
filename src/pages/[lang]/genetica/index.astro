@@ -7,6 +7,7 @@ import WaButton from '../../../components/WaButton.astro';
 import { Image } from 'astro:assets';
 import { locales, href, useT, type Locale } from '../../../i18n/ui';
 import LinkButton from '../../../components/LinkButton.astro';
+import Offers from '../../../components/Offers.astro';
 import { breeds, aiResults, aiTotal } from '../../../data/site';
 import { photo } from '../../../lib/media';
 
@@ -14,12 +15,6 @@ export const getStaticPaths = () => locales.map((lang) => ({ params: { lang } })
 const lang = Astro.params.lang as Locale;
 const t = useT(lang);
 const fmt = (n: number) => n.toLocaleString(lang, { maximumFractionDigits: 2 });
-const programs = [
-  ['genetics.p.bulls', 'genetics.p.bulls_d', 'animal'],
-  ['genetics.p.females', 'genetics.p.females_d', 'animal'],
-  ['genetics.p.semen', 'genetics.p.semen_d', 'genetics'],
-  ['genetics.p.fiv', 'genetics.p.fiv_d', 'genetics'],
-] as const;
 ---
 <Base lang={lang} title={t('genetics.eyebrow')} description={t('genetics.lead')} image={photo('otima-donante')} overlay>
   <PageHero label={t('genetics.eyebrow')} title={t('genetics.title')} lead={t('genetics.lead')} image="otima-donante" position="50% 40%" />
@@ -30,10 +25,10 @@ const programs = [
     <div class="mt-16 grid gap-20 lg:mt-24 lg:gap-28">
       {breeds.map((b, i) => (
         <article id={b.id} class="grid scroll-mt-28 items-center gap-8 md:grid-cols-2 md:gap-16">
-          <div class:list={['overflow-hidden rounded-[2px] bg-paper-deep', i % 2 === 1 && 'md:order-2']}>
+          <div class:list={['overflow-hidden rounded-[2px] bg-paper-deep', i % 2 === 1 && 'md:order-2']} data-reveal="clip">
             <Image src={photo(b.photo)} alt={b.name[lang]} widths={[480, 720, 960, 1200]} sizes="(min-width:768px) 50vw, 100vw" class="aspect-[4/3] size-full object-cover md:aspect-[5/6]" />
           </div>
-          <div class="md:max-w-md">
+          <div class="md:max-w-md" data-reveal data-delay="150">
             <h3 class="text-5xl leading-none lg:text-[4.5rem]">{b.name[lang]}</h3>
             <p class="mt-6 text-lg leading-relaxed text-ink-soft">{b.text[lang]}</p>
             <WaButton intent="genetics" lang={lang} vars={{ breed: b.name[lang] }} variant="ghost" class="mt-8">{t('cta.ask_genetics')}</WaButton>
@@ -43,21 +38,8 @@ const programs = [
     </div>
   </section>
 
-  <!-- Programs: ruled list on dark ground -->
-  <section class="on-ink bg-ink py-24 text-paper lg:py-36">
-    <div class="container-x">
-      <SectionHead tone="paper" title={t('genetics.programs.title')} />
-      <ul class="mt-14 grid border-t border-paper/20 sm:grid-cols-2 lg:mt-20 lg:grid-cols-4">
-        {programs.map(([title, desc, intent]) => (
-          <li class="flex flex-col border-b border-paper/20 py-8 sm:px-6 sm:odd:pl-0 lg:border-b-0 lg:border-r lg:px-8 lg:py-10 lg:odd:pl-8 lg:first:pl-0 lg:last:border-r-0 lg:last:pr-0">
-            <h3 class="text-3xl leading-tight">{t(title)}</h3>
-            <p class="mt-4 flex-1 leading-relaxed text-paper/75">{t(desc)}</p>
-            <WaButton intent={intent} lang={lang} variant="light" size="sm" class="mt-8 self-start">{t('cta.whatsapp')}</WaButton>
-          </li>
-        ))}
-      </ul>
-    </div>
-  </section>
+  <!-- What we offer: four layered cards, each with its own picture or film -->
+  <Offers lang={lang} />
 
   <!-- AI results -->
   <section class="container-x grid gap-16 py-24 lg:grid-cols-[1.25fr_minmax(0,22rem)] lg:gap-24 lg:py-36">

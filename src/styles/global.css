@@ -107,3 +107,33 @@
   .hero-fade { animation: none; }
   html { scroll-behavior: auto; }
 }
+
+/*
+  Scroll reveals, site-wide (driven by src/lib/motion.ts).
+  Things are hidden only once JS has run (html.js), so without it every word and photo still shows.
+  data-reveal          fade and rise
+  data-reveal="clip"   a photo uncovers from the bottom edge
+  data-reveal="zoom"   a photo settles from a slight zoom
+  data-stagger         its children reveal one after another
+*/
+.js [data-reveal], .js [data-stagger] > * {
+  opacity: 0; transform: translateY(28px);
+  transition: opacity 1s var(--ease-out-expo), transform 1.2s var(--ease-out-expo), clip-path 1.5s var(--ease-out-expo);
+  transition-delay: calc(var(--d, 0) * 1ms);
+}
+.js [data-reveal="clip"] { opacity: 1; transform: none; clip-path: inset(100% 0 0 0); }
+.js [data-reveal="zoom"] { transform: scale(1.08); }
+.js [data-reveal].in, .js [data-stagger].in > * { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
+/* bars that grow to their value (--v, 0–1) once in view */
+.js [data-bar] { transform: scaleX(0); transform-origin: left; transition: transform 1.6s var(--ease-out-expo) calc(var(--d, 0) * 1ms); }
+.js .in [data-bar], .js [data-bar].in { transform: scaleX(var(--v, 1)); }
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal], .js [data-stagger] > *, .js [data-bar] { opacity: 1 !important; transform: none !important; clip-path: none !important; transition: none !important; }
+  .js [data-bar] { transform: scaleX(var(--v, 1)) !important; }
+}
+
+/* Endless logo/name strip. The list is rendered twice so the loop is seamless. */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee { display: flex; width: max-content; animation: marquee 40s linear infinite; }
+.marquee:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .marquee { animation: none; } }

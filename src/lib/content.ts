@@ -108,7 +108,9 @@ function toAnimal(r: Record<string, string>): Animal | undefined {
   if (!slugOk(r.slug) || !r.nombre || !b || !s || !role || !text) return undefined;
   return {
     slug: r.slug, name: r.nombre, rgn: r.rgn || undefined, breed: b, sex: s, role,
-    born: isoDate(r.nacimiento), pedigree: r.genealogia || '', photo: r.foto || undefined, video: r.video || undefined,
+    born: isoDate(r.nacimiento), pedigree: r.genealogia || '',
+    // An empty photo cell keeps the site's own photo of that animal, if it has one.
+    photo: r.foto || codeAnimals.find((x) => x.slug === r.slug)?.photo, video: r.video || undefined,
     credit: r.credito || undefined, awards: l10nList(r, 'premios'), status: l10n(r, 'situacion'), text, featured: yes(r.destacado),
     genetics: genetics(r),
     measures: num(r.perimetro_escrotal_cm) || num(r.peso_kg) ? { scrotal: num(r.perimetro_escrotal_cm), weight: num(r.peso_kg) } : undefined,

@@ -1,6 +1,6 @@
 ---
 // Home hero. Always exactly one screen tall.
-// Desktop (wide + landscape): three films side by side in equal columns, full bleed: Campo · Nelore · Sindi.
+// Desktop (wide + landscape): three films side by side in equal columns, full bleed: Sindi · Campo · Nelore.
 //   Each column is labelled; hovering one brings it forward. The headline sits across the foot.
 // Phones and portrait tablets: all five films in a story-style carousel that rotates on its own.
 //   Progress bars at the top, tap left/right or swipe to move, and the chapter name tells you what you are watching.
@@ -17,9 +17,9 @@ const fmt = (n: number) => n.toLocaleString(lang, { maximumFractionDigits: 2 });
 
 // The first three are the desktop columns; phones rotate through all five.
 const films = [
+  { id: 'sindi-close', word: breed('sindi'), cap: 'Amira de Rincón del Urucú', line: gist('sindi'), to: `${href(lang, 'genetics')}#sindi` },
   { id: 'campo', word: t('home.ch.field'), cap: 'Hacienda Pesquería', line: t('home.ch.field_d'), to: href(lang, 'about') },
   { id: 'nelore-close', word: breed('nelore'), cap: 'Galáctico FIV Urucú', line: gist('nelore'), to: `${href(lang, 'genetics')}#nelore` },
-  { id: 'sindi-close', word: breed('sindi'), cap: 'Amira de Rincón del Urucú', line: gist('sindi'), to: `${href(lang, 'genetics')}#sindi` },
   { id: 'fertilidad', word: t('home.ch.fertility'), cap: 'Hacienda Pesquería', line: `${fmt(aiTotal)}% ${t('home.proof.pregnancy')}`, to: href(lang, 'genetics') },
   { id: 'campeones', word: t('home.ch.champions'), cap: 'FexpoSIV 2026', line: t('home.proof.champion_sub'), to: href(lang, 'herd') },
 ];

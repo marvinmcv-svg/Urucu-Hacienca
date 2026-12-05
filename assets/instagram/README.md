@@ -30,7 +30,10 @@ Originals, untouched. Web-optimised versions get generated during the build phas
 | `21-gran-campeona-fexposiv-reel-DbXGae0Mk8j.mp4` | reel 58s | 720×1280 | 3rd-party @asocebu_bolivia | 2258 crowned Gran Campeona FexpoSIV | Logros |
 | `22-galactico-fiv-Da5VJ7QuVps.mp4` | reel 18s | 720×1280 | @haciendasurucu | Galáctico FIV Urucú, Nelore bull (MGTe Top 1%) | Plantel / Remates |
 | `23-remate-nueva-generacion-DavUS-LsyCo.mp4` | reel 32s | 720×1280 | 3rd-party @melhora_mais | 6th Remate Nueva Generación | Remates |
+| `24-pesqueria-campo-DgdKJo-nVB7.jpg` | img | 3732×2488 | @haciendasurucu (2 Dec 2026) | Nelore herd and egrets on the Pesquería pasture | Nosotros (full-bleed band) |
+| `25-nelore-safra-Cu4aM1duupE.jpg` | img | 1440×1027 | @haciendasurucu, photo @fotoruralbolivia | Line of Nelore heifers under a big sky (2023 safra) | Home story ch. 1, Nosotros |
+| `26-hembras-nelore-DgKjy18zkI5.mp4` | reel 58s | 720×1280 | @haciendasurucu (25 Nov 2026) | Nelore PO females in the corral | Genética offer card (7s film loop) |
 
 Not downloaded:
-- `Cu4aM1duupE` (2023 calves photo): CDN returned 403.
+- `Cu4aM1duupE` (2023 calves photo): CDN returned 403 at first; downloaded on 5 Dec 2026 as file 25.
 - `DcG7LyIOh--`: memorial post, left out on purpose.

@@ -98,7 +98,7 @@ export const animals: Animal[] = [
     rgn: 'JNM 6520',
     breed: 'nelore', sex: 'm', role: 'bull',
     pedigree: 'Diplomata da Agronova × Garota FIV Urucú',
-    video: 'genio-semen', credit: '@apexgen.bolivia',
+    photo: 'genio-retrato', video: 'genio-semen', credit: '@apexgen.bolivia',
     measures: { scrotal: 40 },
     semen: { center: 'ApexGen Bolivia' },
     status: { es: 'Contratado para colecta de semen · CE 40 cm', en: 'Contracted for semen collection · SC 40 cm', pt: 'Contratado para coleta de sêmen · CE 40 cm' },

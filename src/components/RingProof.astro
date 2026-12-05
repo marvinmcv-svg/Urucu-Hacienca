@@ -1,0 +1,82 @@
+---
+// Remates: social proof. Numbers that count up, a wall of reels that play silently as they come into view,
+// and the ranch's own words about letting a donor go.
+import Icon from './Icon.astro';
+import { type Locale } from '../i18n/ui';
+import { ring } from '../data/story';
+import { posterSrc, videoSrc } from '../lib/media';
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const fmt = (n: number) => n.toLocaleString(lang);
+---
+<section class="rp on-ink overflow-hidden bg-ink py-24 text-paper lg:py-36" aria-labelledby="rp-title">
+  <div class="container-x">
+    <div class="grid gap-6 lg:grid-cols-[1fr_minmax(0,28rem)] lg:items-end">
+      <div>
+        <p class="label text-ember" data-reveal>{ring.eyebrow[lang]}</p>
+        <h2 id="rp-title" class="mt-5 text-[2.6rem] leading-[1.02] sm:text-6xl lg:text-[4.5rem]" data-reveal data-delay="100">{ring.title[lang]}</h2>
+      </div>
+      <p class="text-lg leading-relaxed text-paper/75" data-reveal data-delay="200">{ring.lead[lang]}</p>
+    </div>
+
+    <dl class="mt-16 grid border-y border-paper/15 sm:grid-cols-3" data-stagger="140">
+      {ring.stats.map((s, i) => (
+        <div class:list={['py-8 sm:px-8', i > 0 && 'border-t border-paper/15 sm:border-l sm:border-t-0', i === 0 && 'sm:pl-0']}>
+          <dd class="num font-display text-6xl leading-none text-ember lg:text-7xl" data-count={s.n}>{fmt(s.n)}</dd>
+          <dt class="mt-3 text-paper/70">{s.label[lang]}</dt>
+        </div>
+      ))}
+    </dl>
+  </div>
+
+  <!-- Reel wall: a swipeable row on phones, four across on desktop -->
+  <ul class="rp-wall container-x mt-16" data-stagger="120">
+    {ring.reels.map((r) => (
+      <li class="rp-reel group relative aspect-[9/16] overflow-hidden rounded-[4px] bg-ink-2">
+        <video muted playsinline loop preload="none" poster={posterSrc(r.id)} class="size-full object-cover transition-transform duration-[1.6s] ease-[var(--ease-out-expo)] group-hover:scale-105" aria-hidden="true">
+          <source src={videoSrc(r.id)} type="video/mp4" />
+        </video>
+        <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.85),transparent_45%,transparent_80%,rgb(0_0_0/0.35))]"></div>
+        <span class="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-xs font-semibold backdrop-blur-sm"><span class="rp-dot size-1.5 rounded-full bg-[#ff3040]"></span>Reel</span>
+        <div class="absolute inset-x-0 bottom-0 p-4">
+          <p class="font-display text-xl leading-tight">{r.title[lang]}</p>
+          <p class="mt-1.5 flex items-center gap-3 text-xs text-paper/70">
+            {r.views && <span class="flex items-center gap-1"><Icon name="play" class="size-3" />{fmt(r.views)} {ring.views[lang]}</span>}
+            {r.credit && <span>{r.credit}</span>}
+          </p>
+        </div>
+        <a href={videoSrc(r.id)} target="_blank" rel="noopener" class="absolute inset-0" aria-label={`${ring.watch[lang]}: ${r.title[lang]}`}></a>
+      </li>
+    ))}
+  </ul>
+
+  <figure class="container-x mt-24 lg:mt-32">
+    <div class="max-w-4xl border-l-2 border-ember pl-6 lg:pl-10">
+      <blockquote class="font-display text-[1.9rem] leading-[1.2] sm:text-[2.6rem]" data-reveal>“{ring.quote[lang]}”</blockquote>
+      <figcaption class="label mt-6 text-dust" data-reveal data-delay="150">{ring.quoteCite[lang]}</figcaption>
+    </div>
+  </figure>
+</section>
+
+<style>
+  .rp-wall { display: grid; grid-auto-flow: column; grid-auto-columns: min(62%, 16rem); gap: .875rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .rp-wall::-webkit-scrollbar { display: none; }
+  .rp-reel { scroll-snap-align: start; }
+  @media (min-width: 64rem) {
+    .rp-wall { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; gap: 1.25rem; }
+    .rp-reel:nth-child(odd) { translate: 0 2.5rem; }
+  }
+  @keyframes rp-pulse { 50% { opacity: .3; } }
+  .rp-dot { animation: rp-pulse 1.6s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .rp-dot { animation: none; } }
+</style>
+
+<script>
+  import { want } from '../lib/film';
+  // Each reel plays silently while it is well inside the screen.
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    const v = e.target.querySelector('video');
+    if (v) want(v, e.intersectionRatio > 0.55);
+  }), { threshold: [0, 0.55] });
+  document.querySelectorAll('.rp-reel').forEach((r) => io.observe(r));
+</script>

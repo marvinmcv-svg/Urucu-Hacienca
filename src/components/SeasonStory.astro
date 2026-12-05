@@ -1,0 +1,201 @@
+---
+// Home: the 2026 season told in five chapters.
+// Desktop: the picture stays pinned on the left and changes as each chapter scrolls past on the right.
+// Phones: every chapter carries its own picture above the text.
+import { Image } from 'astro:assets';
+import Icon from './Icon.astro';
+import WaButton from './WaButton.astro';
+import { href, type Locale } from '../i18n/ui';
+import { aiResults, aiTotal, awards2026, breeds, site } from '../data/site';
+import { season, ig } from '../data/story';
+import { photo } from '../lib/media';
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const c = season.ch;
+const fexposiv = awards2026[0];
+const allAwards = awards2026.flatMap((a) => a.items.map((it) => it[lang]));
+const fmt = (n: number, d = 0) => n.toLocaleString(lang, { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// What the pinned frame shows for each chapter: a photo, a muted film loop or a poster.
+const media = [
+  { kind: 'photo', src: 'nelore-safra', alt: c.field.title[lang], pos: '50% 60%', credit: '@fotoruralbolivia' },
+  { kind: 'film', src: 'fertilidad', alt: c.fertility.title[lang] },
+  { kind: 'poster', src: 'galactico-fiv', alt: 'Galáctico FIV Urucú' },
+  { kind: 'photo', src: 'gran-campeona-ternera', alt: '2258 FIV Camparino', pos: '50% 30%' },
+  { kind: 'reel', src: 'expocruz-sindi-reel', alt: 'Expocruz 2026 · Sindi' },
+] as const;
+---
+<section id="temporada" class="season on-ink relative bg-ink text-paper" aria-labelledby="season-title">
+  <div class="container-x pt-24 lg:pt-32">
+    <div class="grid gap-6 lg:grid-cols-[1fr_minmax(0,30rem)] lg:items-end">
+      <h2 id="season-title" class="text-[2.6rem] leading-[1.02] sm:text-6xl lg:text-[5rem]" data-reveal>{season.title[lang]}</h2>
+      <div data-reveal data-delay="150">
+        <p class="label text-ember">{season.eyebrow[lang]}</p>
+        <p class="mt-3 text-lg leading-relaxed text-paper/75">{season.lead[lang]}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-x grid lg:mt-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-20">
+    <!-- Pinned frame (desktop) -->
+    <div class="relative hidden lg:block">
+      <div class="ss-frame sticky top-[10vh] h-[80vh] overflow-hidden rounded-[3px] bg-ink-2">
+        {media.map((m, i) => (
+          <div class="ss-layer absolute inset-0" data-i={i} data-on={i === 0 ? '' : undefined}>
+            {m.kind === 'photo' && <Image src={photo(m.src)} alt={m.alt} widths={[700, 1000, 1400]} sizes="50vw" class="size-full object-cover" style={`object-position:${m.pos}`} />}
+            {m.kind === 'film' && <video muted playsinline loop preload="none" poster={`/media/film/${m.src}.jpg`} class="size-full object-cover" aria-hidden="true"><source src={`/media/film/${m.src}.mp4`} type="video/mp4" /></video>}
+            {m.kind === 'poster' && <img src={`/media/poster/${m.src}.jpg`} alt={m.alt} loading="lazy" class="size-full object-cover object-[50%_35%]" />}
+            {m.kind === 'reel' && (
+              <div class="grid size-full place-items-center bg-[radial-gradient(circle_at_50%_40%,#2a3a30,#141c17_70%)]">
+                <div class="ss-phone relative aspect-[9/16] h-[86%] overflow-hidden rounded-[1.6rem] bg-black shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] ring-[6px] ring-[#0b0f0c]">
+                  <video muted playsinline loop preload="none" poster={`/media/poster/${m.src}.jpg`} class="size-full object-cover" aria-hidden="true"><source src={`/media/video/${m.src}.mp4`} type="video/mp4" /></video>
+                  <div class="absolute inset-x-0 bottom-0 flex items-center gap-4 bg-[linear-gradient(to_top,rgb(0_0_0/0.75),transparent)] px-4 pb-4 pt-12 text-sm font-semibold">
+                    <span class="flex items-center gap-1.5"><svg viewBox="0 0 24 24" class="size-5 fill-[#ff3040]" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.6 5c2.1 0 3.6 1.2 4.4 2.5h2C13.8 6.2 15.3 5 17.4 5 21 5 23 8.6 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>{fmt(ig.expocruzLikes)}</span>
+                    <span class="flex items-center gap-1.5"><Icon name="play" class="size-4" />{fmt(ig.expocruzViews)}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+            {'credit' in m && m.credit && <span class="absolute bottom-3 right-4 text-xs text-paper/60">{m.credit}</span>}
+          </div>
+        ))}
+        <div class="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-4 bg-[linear-gradient(to_bottom,rgb(12_16_13/0.6),transparent)] p-6">
+          <span class="num label text-paper"><span class="ss-n">01</span> / 0{media.length}</span>
+          <span class="h-px flex-1 bg-paper/25"><span class="ss-progress block h-full origin-left scale-x-[0.2] bg-ember transition-transform duration-700"></span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chapters -->
+    <ol class="ss-chapters">
+      <!-- 01 · Field -->
+      <li class="ss-ch" data-i="0">
+        <div class="ss-inline"><Image src={photo('nelore-safra')} alt={c.field.title[lang]} widths={[480, 800]} sizes="100vw" class="aspect-[4/3] w-full object-cover" /></div>
+        <div data-reveal>
+          <p class="label text-dust"><span class="num text-ember">01</span> · {c.field.kicker[lang]}</p>
+          <h3 class="mt-4 text-4xl leading-[1.05] lg:text-[3.4rem]">{c.field.title[lang]}</h3>
+          <p class="mt-5 text-lg leading-relaxed text-paper/75">{c.field.body[lang]}</p>
+          <div class="mt-10 flex items-end gap-5 border-t border-paper/15 pt-6">
+            <span class="num shrink-0 whitespace-nowrap font-display text-[3.9rem] leading-[0.8] sm:text-[5.5rem] text-ember" data-count={breeds.length}>{breeds.length}</span>
+            <span class="pb-1"><span class="block font-semibold">{c.field.stat[lang]}</span><span class="text-sm text-paper/60">{breeds.map((b) => b.name[lang]).join(' · ')}</span></span>
+          </div>
+        </div>
+      </li>
+
+      <!-- 02 · Fertility -->
+      <li class="ss-ch" data-i="1">
+        <div class="ss-inline"><img src="/media/film/fertilidad.jpg" alt="" loading="lazy" class="aspect-[4/3] w-full object-cover" /></div>
+        <div data-reveal>
+          <p class="label text-dust"><span class="num text-ember">02</span> · {c.fertility.kicker[lang]}</p>
+          <h3 class="mt-4 text-4xl leading-[1.05] lg:text-[3.4rem]">{c.fertility.title[lang]}</h3>
+          <p class="mt-5 text-lg leading-relaxed text-paper/75">{c.fertility.body[lang]}</p>
+          <ul class="mt-8 grid gap-5">
+            {aiResults.map((r, i) => (
+              <li>
+                <div class="flex items-baseline justify-between gap-4"><span class="font-display text-xl">{r.name}</span><span class="num font-display text-2xl text-ember">{fmt(r.rate, 1)}%</span></div>
+                <div class="mt-2 h-[3px] bg-paper/12"><div class="h-full bg-ember" data-bar style={`--v:${r.rate / 100};--d:${200 + i * 180}`}></div></div>
+              </li>
+            ))}
+          </ul>
+          <div class="mt-10 flex items-end gap-5 border-t border-paper/15 pt-6">
+            <span class="num shrink-0 whitespace-nowrap font-display text-[3.9rem] leading-[0.8] sm:text-[5.5rem] text-ember"><span data-count={aiTotal} data-dec="2">{fmt(aiTotal, 2)}</span><span class="text-[0.5em]">%</span></span>
+            <span class="pb-1 font-semibold">{c.fertility.stat[lang]}</span>
+          </div>
+        </div>
+      </li>
+
+      <!-- 03 · Top 1% -->
+      <li class="ss-ch" data-i="2">
+        <div class="ss-inline"><img src="/media/poster/galactico-fiv.jpg" alt="Galáctico FIV Urucú" loading="lazy" class="aspect-[4/3] w-full object-cover object-[50%_35%]" /></div>
+        <div data-reveal>
+          <p class="label text-dust"><span class="num text-ember">03</span> · {c.top.kicker[lang]}</p>
+          <h3 class="mt-4 text-4xl leading-[1.05] lg:text-[3.4rem]">{c.top.title[lang]}</h3>
+          <p class="mt-5 text-lg leading-relaxed text-paper/75">{c.top.body[lang]}</p>
+          <div class="mt-10 flex items-end gap-5 border-t border-paper/15 pt-6">
+            <span class="num shrink-0 whitespace-nowrap font-display text-[3.9rem] leading-[0.8] sm:text-[5.5rem] text-ember">Top <span data-count="1">1</span>%</span>
+            <span class="pb-1"><span class="block font-semibold">MGTe</span><span class="text-sm text-paper/60">Galáctico FIV Urucú · JNM 6519</span></span>
+          </div>
+          <a href={href(lang, 'plantel/galactico-fiv-urucu/')} class="group mt-8 inline-flex items-center gap-2 font-semibold text-ember">{c.top.cta[lang]}<Icon name="arrow" class="size-4 transition-transform group-hover:translate-x-1" /></a>
+        </div>
+      </li>
+
+      <!-- 04 · Ring -->
+      <li class="ss-ch" data-i="3">
+        <div class="ss-inline"><Image src={photo('gran-campeona-ternera')} alt="2258 FIV Camparino" widths={[480, 800]} sizes="100vw" class="aspect-[4/3] w-full object-cover object-[50%_30%]" /></div>
+        <div data-reveal>
+          <p class="label text-dust"><span class="num text-ember">04</span> · {c.ring.kicker[lang]}</p>
+          <h3 class="mt-4 text-4xl leading-[1.05] lg:text-[3.4rem]">{c.ring.title[lang]}</h3>
+          <p class="mt-5 text-lg leading-relaxed text-paper/75">{c.ring.body[lang]}</p>
+          <ul class="mt-8 flex flex-wrap gap-2" data-stagger="70">
+            {allAwards.map((a, i) => <li class:list={['flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.8125rem]', i === 0 ? 'border-gold/70 bg-gold/15 text-gold' : 'border-paper/20 text-paper/80']}><Icon name="award" class="size-3.5" />{a}</li>)}
+          </ul>
+          <div class="mt-10 flex items-end gap-5 border-t border-paper/15 pt-6">
+            <span class="num shrink-0 whitespace-nowrap font-display text-[3.9rem] leading-[0.8] sm:text-[5.5rem] text-gold" data-count={fexposiv.items.length}>{fexposiv.items.length}</span>
+            <span class="pb-1 font-semibold">{c.ring.stat[lang]}</span>
+          </div>
+        </div>
+      </li>
+
+      <!-- 05 · Crowd -->
+      <li class="ss-ch" data-i="4">
+        <div class="ss-inline"><img src="/media/poster/expocruz-sindi-reel.jpg" alt="Expocruz 2026 · Sindi" loading="lazy" class="aspect-[4/5] w-full object-cover" /></div>
+        <div data-reveal>
+          <p class="label text-dust"><span class="num text-ember">05</span> · {c.crowd.kicker[lang]}</p>
+          <h3 class="mt-4 text-4xl leading-[1.05] lg:text-[3.4rem]">{c.crowd.title[lang]}</h3>
+          <p class="mt-5 text-lg leading-relaxed text-paper/75">{c.crowd.body[lang]}</p>
+          <dl class="mt-10 grid grid-cols-3 gap-4 border-t border-paper/15 pt-6">
+            <div><dd class="num whitespace-nowrap font-display text-[1.9rem] text-ember sm:text-5xl" data-count={ig.expocruzViews}>{fmt(ig.expocruzViews)}</dd><dt class="mt-2 text-sm text-paper/65">{c.crowd.views[lang]}</dt></div>
+            <div><dd class="num whitespace-nowrap font-display text-[1.9rem] text-ember sm:text-5xl" data-count={ig.expocruzLikes}>{fmt(ig.expocruzLikes)}</dd><dt class="mt-2 text-sm text-paper/65">{c.crowd.likes[lang]}</dt></div>
+            <div><dd class="num whitespace-nowrap font-display text-[1.9rem] text-ember sm:text-5xl">+<span data-count={ig.followers}>{fmt(ig.followers)}</span></dd><dt class="mt-2 text-sm text-paper/65">{c.crowd.followers[lang]}</dt></div>
+          </dl>
+          <div class="mt-10 flex flex-col gap-3 sm:flex-row">
+            <WaButton intent="animal" lang={lang}>{lang === 'en' ? 'Ask about an animal' : lang === 'pt' ? 'Consultar por um animal' : 'Consultar por un animal'}</WaButton>
+            <a href={site.instagram} target="_blank" rel="noopener" class="inline-flex min-h-13 items-center justify-center gap-3 rounded-[3px] border border-paper/35 px-6 text-[0.9375rem] font-semibold transition-colors hover:bg-paper hover:text-ink">{c.crowd.cta[lang]}<Icon name="arrow" class="size-4" /></a>
+          </div>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<style>
+  .ss-chapters { padding-block: 3rem 6rem; display: grid; gap: 5rem; }
+  .ss-inline { margin-bottom: 2rem; overflow: hidden; border-radius: 3px; }
+  @media (min-width: 64rem) {
+    .ss-chapters { padding-block: 0 12vh; gap: 0; }
+    .ss-ch { min-height: 88vh; display: flex; flex-direction: column; justify-content: center; padding-block: 8vh; }
+    .ss-inline { display: none; }
+  }
+  .ss-layer { opacity: 0; transform: scale(1.06); transition: opacity 1s var(--ease-out-expo), transform 1.8s var(--ease-out-expo); }
+  .ss-layer[data-on] { opacity: 1; transform: none; }
+  .ss-layer::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 120px rgb(12 16 13 / .45); }
+  @media (prefers-reduced-motion: reduce) { .ss-layer { transition: none; transform: none; } }
+</style>
+
+<script>
+  import { want } from '../lib/film';
+  const root = document.querySelector<HTMLElement>('.season')!;
+  const layers = [...root.querySelectorAll<HTMLElement>('.ss-layer')];
+  const chapters = [...root.querySelectorAll<HTMLElement>('.ss-ch')];
+  const n = root.querySelector('.ss-n')!, bar = root.querySelector<HTMLElement>('.ss-progress')!;
+  const desk = matchMedia('(min-width: 64rem)');
+  let cur = -1, inView = false;
+
+  function show(i: number) {
+    if (i === cur) return;
+    cur = i;
+    layers.forEach((l, k) => l.toggleAttribute('data-on', k === i));
+    n.textContent = String(i + 1).padStart(2, '0');
+    bar.style.transform = `scaleX(${(i + 1) / layers.length})`;
+    sync();
+  }
+  function sync() {
+    layers.forEach((l, k) => { const v = l.querySelector('video'); if (v) want(v, desk.matches && inView && k === cur); });
+  }
+  // The chapter crossing the middle of the screen is the current one.
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && show(Number((e.target as HTMLElement).dataset.i))), { rootMargin: '-45% 0px -45% 0px' });
+  chapters.forEach((c) => io.observe(c));
+  new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }).observe(root);
+  desk.addEventListener('change', sync);
+  show(0);
+</script>
