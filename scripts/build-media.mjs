@@ -15,6 +15,8 @@ const POSTER_OUT = 'public/media/poster';
 
 // "05-visita-pesqueria-DeNENfAHYDz.jpg" -> "visita-pesqueria"
 const id = (f) => f.replace(/^\d+-/, '').replace(/-[A-Za-z0-9_-]{11}\.\w+$/, '');
+// Poster frame (seconds) when 2 s would crop the animal: Galáctico is fully in frame only at the start.
+const POSTER_AT = { 'galactico-fiv': '0.5' };
 const ff = (args) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { stdio: 'inherit' });
 
 for (const f of readdirSync(SRC)) {
@@ -35,7 +37,7 @@ for (const f of readdirSync(SRC)) {
     }
     const poster = `${POSTER_OUT}/${name}.jpg`;
     if (!existsSync(poster)) {
-      ff(['-ss', '2', '-i', `${SRC}/${f}`, '-frames:v', '1', '-vf', "scale='min(720,iw)':-2", '-q:v', '4', poster]);
+      ff(['-ss', POSTER_AT[name] ?? '2', '-i', `${SRC}/${f}`, '-frames:v', '1', '-vf', "scale='min(720,iw)':-2", '-q:v', '4', poster]);
     }
   }
 }
@@ -52,3 +54,12 @@ if (!existsSync(hero)) {
 // Still frame used as the Nelore breed photo.
 const neloreStill = `${PHOTO_OUT}/nelore-toro.jpg`;
 if (!existsSync(neloreStill)) ff(['-ss', '2', '-i', `${SRC}/16-genetica-resultados-Db8sy1TT1Xx.mp4`, '-frames:v', '1', '-q:v', '2', neloreStill]);
+
+// Home hero "Nelore" film: the opening of Galáctico's reel, walking toward the camera with the whole body in frame.
+const neloreFilm = 'public/media/film/nelore-close.mp4';
+if (!existsSync(neloreFilm)) {
+  const src = `${SRC}/22-galactico-fiv-Da5VJ7QuVps.mp4`;
+  ff(['-ss', '0', '-t', '7.4', '-i', src, '-an', '-vf', 'scale=720:-2,fps=30', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow',
+    '-crf', '25', '-maxrate', '1500k', '-bufsize', '3000k', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', neloreFilm]);
+  ff(['-ss', '0.4', '-i', src, '-frames:v', '1', '-vf', 'scale=720:-2', '-q:v', '4', 'public/media/film/nelore-close.jpg']);
+}

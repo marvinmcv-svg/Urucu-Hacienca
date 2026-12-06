@@ -44,7 +44,7 @@ const media = [
           <div class="ss-layer absolute inset-0" data-i={i} data-on={i === 0 ? '' : undefined}>
             {m.kind === 'photo' && <Image src={photo(m.src)} alt={m.alt} widths={[700, 1000, 1400]} sizes="50vw" class="size-full object-cover" style={`object-position:${m.pos}`} />}
             {m.kind === 'film' && <video muted playsinline loop preload="none" poster={`/media/film/${m.src}.jpg`} class="size-full object-cover" aria-hidden="true"><source src={`/media/film/${m.src}.mp4`} type="video/mp4" /></video>}
-            {m.kind === 'poster' && <img src={`/media/poster/${m.src}.jpg`} alt={m.alt} loading="lazy" class="size-full object-cover object-[50%_35%]" />}
+            {m.kind === 'poster' && <img src={`/media/poster/${m.src}.jpg`} alt={m.alt} loading="lazy" class="size-full object-cover object-[50%_72%]" />}
             {m.kind === 'reel' && (
               <div class="grid size-full place-items-center bg-[radial-gradient(circle_at_50%_40%,#2a3a30,#141c17_70%)]">
                 <div class="ss-phone relative aspect-[9/16] h-[86%] overflow-hidden rounded-[1.6rem] bg-black shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] ring-[6px] ring-[#0b0f0c]">
@@ -106,7 +106,7 @@ const media = [
 
       <!-- 03 · Top 1% -->
       <li class="ss-ch" data-i="2">
-        <div class="ss-inline"><img src="/media/poster/galactico-fiv.jpg" alt="Galáctico FIV Urucú" loading="lazy" class="aspect-[4/3] w-full object-cover object-[50%_35%]" /></div>
+        <div class="ss-inline"><img src="/media/poster/galactico-fiv.jpg" alt="Galáctico FIV Urucú" loading="lazy" class="aspect-[4/5] w-full object-cover object-[50%_72%]" /></div>
         <div data-reveal>
           <p class="label text-dust"><span class="num text-ember">03</span> · {c.top.kicker[lang]}</p>
           <h3 class="mt-4 text-4xl leading-[1.05] lg:text-[3.4rem]">{c.top.title[lang]}</h3>

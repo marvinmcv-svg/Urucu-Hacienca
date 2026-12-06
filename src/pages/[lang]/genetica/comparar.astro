@@ -3,14 +3,13 @@
 // Every animal is rendered as a table column; the visitor's choice (kept in ?sel=) shows or hides columns.
 import Base from '../../../layouts/Base.astro';
 import PageHero from '../../../components/PageHero.astro';
-import Photo from '../../../components/Photo.astro';
+import AnimalPic from '../../../components/AnimalPic.astro';
 import Icon from '../../../components/Icon.astro';
 import { href, isLocale, useT, type Locale } from '../../../i18n/ui';
 import { TRAITS, type Animal } from '../../../data/animals';
 import { breeds } from '../../../data/site';
 import { getContent } from '../../../lib/content';
 import { lotsOf } from '../../../lib/auction';
-import { hasPhoto, posterSrc } from '../../../lib/media';
 import { waLink } from '../../../lib/wa';
 
 export const prerender = false;
@@ -75,9 +74,7 @@ const waBase = waLink('animal', lang, { animal: '__ANIMALS__' });
               <th data-col={a.slug} hidden={!chosen.includes(a.slug)} class="min-w-48 p-3 align-bottom font-normal">
                 <a href={href(lang, `plantel/${a.slug}/`)} class="group block">
                   <div class="aspect-[4/3] overflow-hidden rounded-[2px] bg-paper-deep">
-                    {a.photo && hasPhoto(a.photo)
-                      ? <Photo src={a.photo} alt={a.name} widths={[320, 480]} sizes="16rem" class="size-full object-cover" />
-                      : a.video && <img src={posterSrc(a.video)} alt={a.name} loading="lazy" class="size-full object-cover" />}
+                    <AnimalPic photo={a.photo} video={a.video} alt={a.name} ratio={4 / 3} widths={[320, 480]} sizes="16rem" />
                   </div>
                   <span class="mt-3 block font-display text-2xl leading-tight group-hover:text-achiote">{a.name}</span>
                 </a>

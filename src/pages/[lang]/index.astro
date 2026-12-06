@@ -31,6 +31,8 @@ const featured = content.animals.filter((a) => a.featured);
 const next = upcoming(new Date(), content.events);
 const day = (iso: string) => new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'long', timeZone: 'America/La_Paz' });
 const explains = videos.find((v) => v.series === 'explains')!;
+// On the home breed cards the text covers the lower half, so each animal is placed in the upper half.
+const cardFocus: Record<string, string> = { nelore: '50% 100%', 'nelore-mocho': '50% 90%', sindi: '50% 20%' };
 ---
 <Base lang={lang} overlay>
   <link slot="head" rel="preload" as="image" href="/media/film/sindi-close.jpg" fetchpriority="high" />
@@ -47,7 +49,7 @@ const explains = videos.find((v) => v.series === 'explains')!;
     <div class="mt-14 grid gap-6 md:grid-cols-3" data-stagger="120">
       {breeds.map((b) => (
         <a href={`${href(lang, 'genetics')}#${b.id}`} class="group relative block overflow-hidden rounded-[2px] bg-ink text-paper">
-          <Image src={photo(b.photo)} alt={b.name[lang]} widths={[480, 720, 960]} sizes="(min-width:768px) 33vw, 100vw" class="aspect-[4/5] size-full object-cover opacity-90 transition-transform duration-[1.4s] ease-[var(--ease-out-expo)] group-hover:scale-[1.05]" />
+          <Image src={photo(b.photo)} alt={b.name[lang]} widths={[480, 720, 960]} sizes="(min-width:768px) 33vw, 100vw" style={`object-position:${cardFocus[b.id]}`} class="aspect-[4/5] size-full object-cover opacity-90 transition-transform duration-[1.4s] ease-[var(--ease-out-expo)] group-hover:scale-[1.05]" />
           <div class="absolute inset-0 flex flex-col justify-end bg-[linear-gradient(to_top,rgb(20_28_23/0.92),rgb(20_28_23/0.2)_55%,transparent)] p-6 lg:p-8">
             <h3 class="text-4xl leading-none lg:text-5xl">{b.name[lang]}</h3>
             <p class="mt-3 text-[0.9375rem] leading-snug text-paper/80">{b.text[lang]}</p>

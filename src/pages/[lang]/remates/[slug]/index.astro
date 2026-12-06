@@ -5,7 +5,7 @@ import Base from '../../../../layouts/Base.astro';
 import WaButton from '../../../../components/WaButton.astro';
 import VideoPlayer from '../../../../components/VideoPlayer.astro';
 import Icon from '../../../../components/Icon.astro';
-import Photo from '../../../../components/Photo.astro';
+import AnimalPic from '../../../../components/AnimalPic.astro';
 import AlertSignup from '../../../../components/AlertSignup.astro';
 import SaveOffline from '../../../../components/SaveOffline.astro';
 import { href, isLocale, useT, type Locale } from '../../../../i18n/ui';
@@ -117,10 +117,8 @@ const leadVideo = e.video ?? lots.find((l) => l.video)?.video;
           const facts = [breedName(l.breed), l.sex && t(`sex.${l.sex}`), born(l.born), l.rgn && `RGN ${l.rgn}`].filter(Boolean);
           return (
             <li id={l.lot ? `lote-${l.lot}` : undefined} data-breed={l.breed ?? ''} class="lot flex scroll-mt-24 flex-col">
-              <div class="relative aspect-[4/3] overflow-hidden rounded-[2px] bg-paper-deep sm:aspect-[4/5]">
-                {l.photo && hasPhoto(l.photo)
-                  ? <Photo src={l.photo} alt={l.name} widths={[400, 640, 900]} sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" class="size-full object-cover" />
-                  : l.video && <img src={posterSrc(l.video)} alt={l.name} loading="lazy" decoding="async" class="size-full object-cover" />}
+              <div class="relative aspect-[4/5] overflow-hidden rounded-[2px] bg-paper-deep">
+                <AnimalPic photo={l.photo} video={l.video} alt={l.name} ratio={4 / 5} sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" />
                 {l.lot && <span class="label num absolute left-3 top-3 rounded-[2px] bg-ink px-2.5 py-1 text-paper">{lotLabel(l.lot)}</span>}
                 {l.top && <span class="label num absolute right-3 top-3 rounded-[2px] bg-achiote px-2.5 py-1 text-paper">Top {l.top}</span>}
                 {l.award && <p class="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-[linear-gradient(to_top,rgb(20_28_23/0.85),transparent)] px-4 pb-3.5 pt-10 text-[0.8125rem] font-semibold text-gold"><Icon name="award" class="size-4" />{l.award[lang]}</p>}

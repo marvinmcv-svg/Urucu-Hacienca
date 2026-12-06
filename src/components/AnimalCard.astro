@@ -3,8 +3,7 @@
 import Icon from './Icon.astro';
 import type { Animal } from '../data/animals';
 import { breeds } from '../data/site';
-import { posterSrc, hasPhoto } from '../lib/media';
-import Photo from './Photo.astro';
+import AnimalPic from './AnimalPic.astro';
 import { href, useT, type Locale } from '../i18n/ui';
 interface Props { a: Animal; lang: Locale; level?: 'h2' | 'h3'; tone?: 'paper' | 'ink' }
 const { a, lang, level: H = 'h3', tone = 'paper' } = Astro.props;
@@ -16,9 +15,7 @@ const dam = damParts.join(' × ');
 ---
 <article data-breed={a.breed} class="group relative flex flex-col">
   <div class="relative aspect-[4/5] overflow-hidden rounded-[2px] bg-paper-deep">
-    {a.photo && hasPhoto(a.photo)
-      ? <Photo src={a.photo} alt={a.name} widths={[400, 640, 900]} sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 100vw" class="size-full object-cover transition-transform duration-[1.2s] ease-[var(--ease-out-expo)] group-hover:scale-[1.04]" />
-      : a.video && <img src={posterSrc(a.video)} alt={a.name} loading="lazy" decoding="async" class="size-full object-cover transition-transform duration-[1.2s] ease-[var(--ease-out-expo)] group-hover:scale-[1.04]" />}
+    <AnimalPic photo={a.photo} video={a.video} alt={a.name} ratio={4 / 5} sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 100vw" class="transition-transform duration-[1.2s] ease-[var(--ease-out-expo)] group-hover:scale-[1.04]" />
     {a.genetics?.top && <span class="label num absolute right-3 top-3 rounded-[2px] bg-achiote px-2.5 py-1 text-paper">Top {a.genetics.top}</span>}
     {award && <p class="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-[linear-gradient(to_top,rgb(20_28_23/0.85),transparent)] px-4 pb-3.5 pt-10 text-[0.8125rem] font-semibold text-gold"><Icon name="award" class="size-4" />{award}</p>}
   </div>

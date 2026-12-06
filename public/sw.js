@@ -3,7 +3,7 @@
 // - Images, fonts, code: from this phone once seen, refreshed in the background.
 // - Videos and /api/ are never cached (too large / always live).
 // - "Guardar para ver sin señal" on an auction page posts { type: 'save', urls } to store a whole catalogue.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const PAGES = `urucu-pages-${VERSION}`;
 const ASSETS = `urucu-assets-${VERSION}`;
 const SAVED = `urucu-saved-${VERSION}`;

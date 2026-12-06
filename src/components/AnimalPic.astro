@@ -1,0 +1,29 @@
+---
+// An animal's picture in a fixed frame (cards, lots, comparisons).
+// The frame is filled and cropped around the animal (see `focus` in lib/media). When the picture's shape is so
+// different from the frame that cropping would cut the animal (a wide video still in a tall card, a tall one in a
+// wide frame), the whole picture is shown instead, over a blurred copy of itself so the frame stays full.
+import { getImage } from 'astro:assets';
+import Photo from './Photo.astro';
+import { photo, posterSrc, isUrl, hasPhoto, focus, isLandscape } from '../lib/media';
+interface Props { photo?: string; video?: string; alt: string; ratio: number; widths?: number[]; sizes?: string; class?: string; loading?: 'eager' | 'lazy' }
+const { photo: key, video, alt, ratio, widths = [400, 640, 900], sizes = '100vw', class: cls = '', loading = 'lazy' } = Astro.props;
+const usePhoto = !!key && hasPhoto(key);
+const src = usePhoto ? key! : video ? posterSrc(video) : undefined;
+// The picture's own width / height, when known.
+const own = usePhoto ? (isUrl(key) ? undefined : photo(key!).width / photo(key!).height) : video ? (isLandscape(video) ? 16 / 9 : 9 / 16) : undefined;
+const shown = own ? Math.min(own, ratio) / Math.max(own, ratio) : 1;
+const whole = shown < 0.62;
+const pos = focus(usePhoto ? key : video);
+const blur = whole && src ? (usePhoto && !isUrl(key) ? (await getImage({ src: photo(key!), width: 160 })).src : usePhoto ? undefined : src) : undefined;
+---
+{src && (whole ? (
+  <div class:list={['relative size-full overflow-hidden bg-ink', cls]}>
+    {blur && <img src={blur} alt="" aria-hidden="true" loading={loading} decoding="async" class="absolute inset-0 size-full scale-110 object-cover opacity-70 blur-xl" />}
+    {usePhoto
+      ? <Photo src={key!} alt={alt} widths={widths} sizes={sizes} loading={loading} class="relative size-full object-contain" />
+      : <img src={src} alt={alt} loading={loading} decoding="async" class="relative size-full object-contain" />}
+  </div>
+) : usePhoto
+  ? <Photo src={key!} alt={alt} widths={widths} sizes={sizes} loading={loading} class={`size-full object-cover ${cls}`} style={`object-position:${pos}`} />
+  : <img src={src} alt={alt} loading={loading} decoding="async" class={`size-full object-cover ${cls}`} style={`object-position:${pos}`} />)}

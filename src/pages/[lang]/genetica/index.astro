@@ -9,7 +9,7 @@ import { locales, href, useT, type Locale } from '../../../i18n/ui';
 import LinkButton from '../../../components/LinkButton.astro';
 import Offers from '../../../components/Offers.astro';
 import { breeds, aiResults, aiTotal } from '../../../data/site';
-import { photo } from '../../../lib/media';
+import { photo, focus } from '../../../lib/media';
 
 export const getStaticPaths = () => locales.map((lang) => ({ params: { lang } }));
 const lang = Astro.params.lang as Locale;
@@ -26,7 +26,7 @@ const fmt = (n: number) => n.toLocaleString(lang, { maximumFractionDigits: 2 });
       {breeds.map((b, i) => (
         <article id={b.id} class="grid scroll-mt-28 items-center gap-8 md:grid-cols-2 md:gap-16">
           <div class:list={['overflow-hidden rounded-[2px] bg-paper-deep', i % 2 === 1 && 'md:order-2']} data-reveal="clip">
-            <Image src={photo(b.photo)} alt={b.name[lang]} widths={[480, 720, 960, 1200]} sizes="(min-width:768px) 50vw, 100vw" class="aspect-[4/3] size-full object-cover md:aspect-[5/6]" />
+            <Image src={photo(b.photo)} alt={b.name[lang]} widths={[480, 720, 960, 1200]} sizes="(min-width:768px) 50vw, 100vw" style={`object-position:${focus(b.photo)}`} class="aspect-[4/3] size-full object-cover md:aspect-[5/6]" />
           </div>
           <div class="md:max-w-md" data-reveal data-delay="150">
             <h3 class="text-5xl leading-none lg:text-[4.5rem]">{b.name[lang]}</h3>

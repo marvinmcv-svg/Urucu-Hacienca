@@ -81,7 +81,9 @@ const films = [
   .hx-bars i.done b { transform: scaleX(1); }
   .hx-tap { position: absolute; inset: 5.5rem 0 45% 0; display: flex; z-index: 1; }
   .hx-tap span { flex: 1; }
-  .hx-copy { position: relative; z-index: 2; padding-bottom: max(1.75rem, env(safe-area-inset-bottom)); }
+  .hx-copy { position: relative; z-index: 2; padding-bottom: max(1.75rem, env(safe-area-inset-bottom)); pointer-events: none; }
+  /* the text sits over the tap zones: only its links take taps, so a tap anywhere else moves the story */
+  .hx-copy a, .hx-copy button { pointer-events: auto; }
   .hx-chapter { display: grid; margin-bottom: 1rem; }
   .hx-ch { grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .6rem; opacity: 0; transform: translateY(8px); transition: opacity .6s, transform .6s var(--ease-out-expo); }
   .hx-ch[data-on] { opacity: 1; transform: none; }
@@ -117,8 +119,7 @@ const films = [
     .hx-film::before { content: ''; position: absolute; inset: 0 0 auto; height: 16rem; z-index: 1; background: linear-gradient(to bottom, rgb(12 16 13 / .7), transparent); pointer-events: none; }
     .hx-shade { background: linear-gradient(to top, rgb(12 16 13 / .95) 0%, rgb(12 16 13 / .65) 32%, transparent 58%); }
     .hx-bars, .hx-tap, .hx-chapter { display: none; }
-    .hx-copy { padding-bottom: 3rem; pointer-events: none; }
-    .hx-copy a { pointer-events: auto; }
+    .hx-copy { padding-bottom: 3rem; }
     .hx-title { font-size: min(7.2vw, 13svh, 8.5rem); max-width: none; }
     .hx-foot { margin-top: 1.25rem; max-width: calc(100% - 18rem); }
     .hx-tag { margin: 0; font-size: 1.125rem; }
